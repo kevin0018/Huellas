@@ -5,11 +5,16 @@ main.family-page {
 }
 
 .family-shell {
+  --family-surface: color-mix(in srgb, var(--color-surface-raised) 91%, transparent);
   max-width: var(--page-max);
   margin-inline: auto;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: clamp(1rem, 2vw, 1.5rem);
+  border-radius: 1rem;
+  background: var(--family-surface);
+  /* Extend the paper into the gutters without shrinking the grid or adding scroll. */
+  box-shadow: 0 0 0 clamp(.5rem, 1vw, 1rem) var(--family-surface);
 }
 
 .family-header, .family-welcome, .family-actions, .family-list__heading {
