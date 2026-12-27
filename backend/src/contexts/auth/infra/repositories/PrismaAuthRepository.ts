@@ -86,12 +86,11 @@ export class PrismaAuthRepository implements AuthRepository {
         }
       });
 
-      // If description is provided and user is a volunteer, update volunteer description
-      if (description !== undefined && user.type === 'volunteer') {
-        await tx.volunteer.upsert({
+      // Owners can also volunteer. Editing details must never create a new role.
+      if (description !== undefined) {
+        await tx.volunteer.updateMany({
           where: { id: userId },
-          update: { description },
-          create: { id: userId, description }
+          data: { description }
         });
       }
 

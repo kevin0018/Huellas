@@ -44,3 +44,33 @@ for (const width of [375, 1440]) {
     expect(oldLogin.status()).toBe(401);
   });
 }
+
+test('editing a volunteer description persists only after the owner has opted in', async ({ accounts, page }) => {
+  const account = await accounts.create();
+  const details = { name: 'E2E', lastName: 'Owner', email: account.email, description: 'Unconfirmed' };
+  const initial = await account.api.put('auth/profile', { data: details });
+  expect(initial.ok()).toBe(true);
+  expect((await initial.json()).user.roles).toEqual(['owner']);
+
+  await page.goto('/login');
+  await page.getByLabel('Correo Electrónico', { exact: true }).fill(account.email);
+  await page.getByLabel('Contraseña', { exact: true }).fill(account.password);
+  await page.getByRole('button', { name: 'Iniciar Sesión', exact: true }).click();
+  await expect(page).toHaveURL(/\/user-home$/);
+  await page.goto('/user-profile');
+  await page.getByRole('button', { name: 'Activar voluntariado' }).click();
+  await page.getByRole('dialog').getByRole('textbox').fill('Paseo perros');
+  await page.getByRole('button', { name: 'Quiero ser voluntario' }).click();
+  const description = page.getByLabel('Descripción del voluntariado');
+  await expect(description).toHaveValue('Paseo perros');
+  await description.fill('Cuido gatos');
+  const saved = page.waitForResponse(response => response.url().endsWith('/auth/profile') && response.request().method() === 'PUT');
+  await page.getByRole('button', { name: 'Guardar cambios' }).click();
+  expect((await saved).ok()).toBe(true);
+  await page.reload();
+  await expect(description).toHaveValue('Cuido gatos');
+  await page.getByRole('button', { name: 'Dejar el voluntariado' }).click();
+  await page.getByRole('button', { name: 'Sí, dejar de ser voluntario' }).click();
+  await expect(description).toHaveCount(0);
+  expect((await (await account.api.get('auth/profile')).json()).user.roles).toEqual(['owner']);
+});
