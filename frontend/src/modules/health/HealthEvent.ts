@@ -39,3 +39,17 @@ export interface HealthDocument {
 }
 
 export type HealthEventDraft = Omit<HealthEvent, 'id' | 'petId' | 'verification' | 'source' | 'attachments'>;
+
+export type SummarySection = 'identity' | 'critical' | 'vaccinations' | 'events';
+
+export interface HealthSummaryOptions {
+  sections: SummarySection[];
+  periodFrom: string;
+  periodTo: string;
+}
+
+export interface HealthShare {
+  id: number;
+  expiresAt: string;
+  revokedAt?: string | null;
+}

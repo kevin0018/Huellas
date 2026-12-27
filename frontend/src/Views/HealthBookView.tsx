@@ -8,9 +8,9 @@ import { getPetImageUrl } from '../Components/pet/petImage';
 import { applicationServices } from '../composition/applicationServices.js';
 import { healthEventTypes, type HealthEvent, type HealthEventDraft, type HealthEventType } from '../modules/health/HealthEvent.js';
 import type { Pet } from '../modules/pet/domain/Pet.js';
-import { apiUrl } from '../shared/api/apiConfig.js';
+import { HealthSummaryPanel } from '../features/health/HealthSummaryPanel.js';
 import { AsyncContent } from '../shared/ui/AsyncContent.js';
-import { healthEventEditRestrictionKey, healthEventTranslationKeys, healthSummaryOptions } from '../features/health/healthEventPresentation.js';
+import { healthEventEditRestrictionKey, healthEventTranslationKeys } from '../features/health/healthEventPresentation.js';
 import { useTranslation } from '../i18n/hooks/hook.js';
 import { localeByLanguage } from '../i18n/locale.js';
 
@@ -26,7 +26,6 @@ function openDatePicker(event: React.MouseEvent<HTMLInputElement>) {
   try { event.currentTarget.showPicker?.(); }
   catch { event.currentTarget.focus(); }
 }
-const apiUrlForShare = (token: string) => apiUrl(`/shared-health/${encodeURIComponent(token)}`);
 
 export default function HealthBookView() {
   const { currentLanguage, translate } = useTranslation();
@@ -39,7 +38,6 @@ export default function HealthBookView() {
   const [showForm, setShowForm] = useState(false);
   const [editingEventId, setEditingEventId] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
-  const [sharing, setSharing] = useState(false);
   const [type, setType] = useState<HealthEventType>('GENERAL_CHECKUP');
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [title, setTitle] = useState('');
@@ -49,10 +47,6 @@ export default function HealthBookView() {
   const [dose, setDose] = useState('');
   const [lotNumber, setLotNumber] = useState('');
   const [expiresAt, setExpiresAt] = useState('');
-  const [summarySections, setSummarySections] = useState<string[]>(['identity', 'critical', 'vaccinations', 'events']);
-  const [periodFrom, setPeriodFrom] = useState('');
-  const [periodTo, setPeriodTo] = useState('');
-  const [share, setShare] = useState<{ id: number; url: string; expiresAt: string } | null>(null);
   const eventFormRef = useRef<HTMLFormElement>(null);
 
   const load = useCallback(async () => {
@@ -161,15 +155,6 @@ export default function HealthBookView() {
     try { await action(); }
     catch (caught) { setError(messageFromError(caught, fallback)); }
   };
-  const toggleSummarySection = (section: string) => setSummarySections((current) => current.includes(section) ? current.filter((item) => item !== section) : [...current, section]);
-  const createShare = async () => {
-    try {
-      setSharing(true); setError('');
-      const created = await repository.createShare(petId, summarySections, periodFrom, periodTo);
-      setShare({ id: created.id, url: `${window.location.origin}${apiUrlForShare(created.token)}`, expiresAt: created.expiresAt });
-    } catch (caught) { setError(messageFromError(caught, 'shareHealthBookError')); }
-    finally { setSharing(false); }
-  };
 
   return <>
     <main className="care-page">
@@ -264,20 +249,7 @@ export default function HealthBookView() {
             </AsyncContent>
           </section>
 
-          <aside aria-labelledby="summary-title" className="care-book__summary">
-            <h2 className="font-nunito text-xl font-bold tracking-normal" id="summary-title">{translate('prepareHealthSummary')}</h2>
-            <p className="mt-1 text-sm leading-5 text-[var(--color-muted)]">{translate('prepareHealthSummaryDescription')}</p>
-            <fieldset className="form-choice-set mt-5"><legend className="form-legend">{translate('healthSummarySections')}</legend><div className="grid gap-2">
-              {healthSummaryOptions.map(([value, labelKey]) => <label className="form-choice" key={value}><input checked={summarySections.includes(value)} onChange={() => toggleSummarySection(value)} type="checkbox" />{translate(labelKey)}</label>)}
-            </div></fieldset>
-            <div className="mt-5 grid gap-4">
-              <div className="form-field"><label className="form-label" htmlFor="summary-from">{translate('healthSummaryFrom')} <span className="form-label__optional">({translate('optional')})</span></label><input className="form-control" id="summary-from" type="date" lang={locale} value={periodFrom} onChange={(event) => setPeriodFrom(event.target.value)} onClick={openDatePicker} /></div>
-              <div className="form-field"><label className="form-label" htmlFor="summary-to">{translate('healthSummaryTo')} <span className="form-label__optional">({translate('optional')})</span></label><input className="form-control" id="summary-to" type="date" lang={locale} value={periodTo} onChange={(event) => setPeriodTo(event.target.value)} onClick={openDatePicker} /></div>
-            </div>
-            <div className="mt-5 grid gap-2"><button className="ui-button" disabled={!summarySections.length} onClick={() => void runDocumentAction(() => repository.exportSummary(petId, summarySections, periodFrom, periodTo), 'exportHealthSummaryError')} type="button">{translate('downloadHtml')}</button><button aria-busy={sharing || undefined} className="ui-button ui-button--secondary" disabled={!summarySections.length || sharing} onClick={() => void createShare()} type="button">{sharing ? translate('creatingLink') : translate('linkFor24Hours')}</button></div>
-            <p className="mt-4 text-xs leading-5 text-[var(--color-muted)]">{translate('healthSummaryDisclaimer')}</p>
-            {share && <div className="mt-5 rounded-[var(--radius-control)] border border-[var(--color-rule)] bg-[var(--color-paper-2)] p-3 text-sm"><p className="font-bold">{translate('activeLink')}</p><a className="ui-hover-accent mt-2 block break-all font-semibold text-[var(--color-accent)]" href={share.url} rel="noreferrer" target="_blank">{share.url}</a><p className="mt-2 text-xs text-[var(--color-muted)]">{translate('expires')}: {new Date(share.expiresAt).toLocaleString(locale)}</p><button className="mt-2 min-h-11 rounded-[var(--radius-control)] px-2 text-sm font-bold text-[var(--color-error)] hover:bg-[var(--color-error-soft)] active:bg-[var(--color-error-soft)]" onClick={() => void runDocumentAction(async () => { await repository.revokeShare(share.id); setShare(null); }, 'revokeHealthShareError')} type="button">{translate('revokeLink')}</button></div>}
-          </aside>
+          {pet?.id === petId && <HealthSummaryPanel key={petId} petId={petId} onDateClick={openDatePicker} />}
         </div>
       </div>
     </main>

@@ -1,8 +1,9 @@
-import { Router, Response } from 'express';
+import { Router, Response, type NextFunction } from 'express';
 import { AuthenticatedRequest, JwtMiddleware } from '../contexts/auth/infra/middleware/JwtMiddleware.js';
 import type { PetCareModule } from '../contexts/pet/index.js';
 import type { HealthModule } from '../contexts/health/index.js';
 import { Capability } from '../contexts/auth/domain/AccessControl.js';
+import { noStoreSummary } from './healthShareRoutes.js';
 
 export function createPetRoutes({ pets, checkups, procedures }: PetCareModule, health: HealthModule): Router {
   const router = Router();
@@ -54,9 +55,13 @@ export function createPetRoutes({ pets, checkups, procedures }: PetCareModule, h
   router.post('/:id/health-documents', ...JwtMiddleware.requireOwnPet(Capability.MANAGE_HEALTH), async (req: AuthenticatedRequest, res: Response) => {
     await health.documents.create(req, res);
   });
-  router.post('/:id/health-export', ...JwtMiddleware.requireOwnPet(Capability.MANAGE_HEALTH), (req: AuthenticatedRequest, res: Response) => health.shares.export(req, res));
-  router.post('/:id/health-shares', ...JwtMiddleware.requireOwnPet(Capability.MANAGE_HEALTH), (req: AuthenticatedRequest, res: Response) => health.shares.create(req, res));
-  router.get('/:id/health-shares', ...JwtMiddleware.requireOwnPet(Capability.MANAGE_HEALTH), (req: AuthenticatedRequest, res: Response) => health.shares.list(req, res));
+  router.use(['/:id/health-export', '/:id/health-shares'], noStoreSummary);
+  router.post('/:id/health-export', ...JwtMiddleware.requireOwnPet(Capability.MANAGE_HEALTH),
+    (req: AuthenticatedRequest, res: Response, next: NextFunction) => health.shares.export(req, res).catch(next));
+  router.post('/:id/health-shares', ...JwtMiddleware.requireOwnPet(Capability.MANAGE_HEALTH),
+    (req: AuthenticatedRequest, res: Response, next: NextFunction) => health.shares.create(req, res).catch(next));
+  router.get('/:id/health-shares', ...JwtMiddleware.requireOwnPet(Capability.MANAGE_HEALTH),
+    (req: AuthenticatedRequest, res: Response, next: NextFunction) => health.shares.list(req, res).catch(next));
 
   return router;
 }

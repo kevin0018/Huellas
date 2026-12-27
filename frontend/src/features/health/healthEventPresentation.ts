@@ -1,5 +1,5 @@
 import type { TranslationKey } from '../../i18n/dictionary';
-import type { HealthEvent, HealthEventType } from '../../modules/health/HealthEvent';
+import type { HealthEvent, HealthEventType, SummarySection } from '../../modules/health/HealthEvent';
 
 export const healthEventTranslationKeys: Record<HealthEventType, TranslationKey> = {
   VACCINATION: 'healthEventVaccination',
@@ -17,7 +17,7 @@ export const healthSummaryOptions = [
   ['critical', 'healthSummaryCritical'],
   ['vaccinations', 'healthSummaryVaccinations'],
   ['events', 'healthSummaryEvents'],
-] as const satisfies readonly (readonly [string, TranslationKey])[];
+] as const satisfies readonly (readonly [SummarySection, TranslationKey])[];
 
 export function healthEventEditRestrictionKey(event: HealthEvent): TranslationKey | null {
   if (event.verification === 'VERIFIED') return 'healthRestrictionVerified';

@@ -241,8 +241,8 @@ export const openApiDocument = {
       parameters: [idParameter('petId')],
       post: {
         tags: ['Health'], summary: 'Export a pet health summary', operationId: 'exportPetHealth', security: bearerSecurity,
-        requestBody: jsonBody(ref('HealthSummaryOptions'), false),
-        responses: { '200': { description: 'Health summary document', content: { 'text/html': { schema: { type: 'string' } } } }, '404': jsonResponse('Pet not found', ref('ApiError')) },
+        requestBody: jsonBody(ref('HealthSummaryOptions')),
+        responses: { '200': { description: 'Health summary document', content: { 'text/html': { schema: { type: 'string' } } } }, '400': jsonResponse('Invalid sections or period', ref('ApiError')), '404': jsonResponse('Pet not found', ref('ApiError')) },
       },
     },
     '/pets/{petId}/health-shares': {
@@ -253,8 +253,8 @@ export const openApiDocument = {
       },
       post: {
         tags: ['Health'], summary: 'Create an expiring read-only share', operationId: 'createHealthShare', security: bearerSecurity,
-        requestBody: jsonBody(ref('CreateHealthShareRequest'), false),
-        responses: { '201': jsonResponse('Share created; the raw token is returned only once', ref('CreatedHealthShare')), '400': jsonResponse('Invalid expiry', ref('ApiError')) },
+        requestBody: jsonBody(ref('CreateHealthShareRequest')),
+        responses: { '201': jsonResponse('Share created; the raw token is returned only once', ref('CreatedHealthShare')), '400': jsonResponse('Invalid sections, period or expiry', ref('ApiError')) },
       },
     },
     '/health-shares/{shareId}': {
@@ -269,7 +269,7 @@ export const openApiDocument = {
       get: {
         tags: ['Health'], summary: 'Read a shared health summary', operationId: 'getSharedHealth',
         responses: {
-          '200': { description: 'Shared read-only health summary', content: { 'text/html': { schema: { type: 'string' } } } },
+          '200': { description: 'Live read-only summary of the selected sections, private and not cacheable', content: { 'text/html': { schema: { type: 'string' } } } },
           '404': { description: 'Invalid, expired or revoked share', content: { 'text/plain': { schema: { type: 'string' } } } },
         },
       },
@@ -342,7 +342,10 @@ export const openApiDocument = {
       CreateHealthEventRequest: { allOf: [ref('HealthEventFields'), { type: 'object', properties: { sourceAppointmentId: { type: 'integer', minimum: 1, nullable: true } } }] },
       UpdateHealthEventRequest: { allOf: [ref('HealthEventFields'), { not: { required: ['sourceAppointmentId'] } }] },
       HealthEvent: { allOf: [{ type: 'object', required: ['id', 'petId', 'enteredBy', 'source', 'verification', 'attachments', 'createdAt', 'updatedAt'], properties: { id: { type: 'integer' }, petId: { type: 'integer' }, enteredBy: { type: 'integer' }, verifiedBy: { type: 'integer', nullable: true }, source: { type: 'string', enum: ['OWNER', 'LEGACY_CHECKUP', 'APPOINTMENT'] }, verification: { type: 'string', enum: ['OWNER_REPORTED', 'VERIFIED'] }, sourceAppointmentId: { type: 'integer', nullable: true }, attachments: arrayOf('HealthDocument'), createdAt: { type: 'string', format: 'date-time' }, updatedAt: { type: 'string', format: 'date-time' } } }, ref('HealthEventFields')] },
-      HealthSummaryOptions: { type: 'object', properties: { sections: { type: 'array', minItems: 1, uniqueItems: true, items: { type: 'string', enum: ['identity', 'critical', 'vaccinations', 'events'] } }, periodFrom: { type: 'string', format: 'date-time', nullable: true }, periodTo: { type: 'string', format: 'date-time', nullable: true } } },
+      HealthSummaryOptions: {
+        type: 'object', required: ['sections'],
+        description: 'Select sections explicitly. Identity includes pet name, species, birth date and microchip. Owner account details and attachments are excluded. The inclusive period applies only to vaccinations and other events.',
+        properties: { sections: { type: 'array', minItems: 1, uniqueItems: true, items: { type: 'string', enum: ['identity', 'critical', 'vaccinations', 'events'] } }, periodFrom: { type: 'string', format: 'date-time', nullable: true }, periodTo: { type: 'string', format: 'date-time', nullable: true } } },
       CreateHealthShareRequest: { allOf: [ref('HealthSummaryOptions'), { type: 'object', properties: { expiresInHours: { type: 'integer', minimum: 1, maximum: 168, default: 24 } } }] },
       HealthShare: { type: 'object', required: ['id', 'expiresAt', 'createdAt'], properties: { id: { type: 'integer' }, expiresAt: { type: 'string', format: 'date-time' }, revokedAt: { type: 'string', format: 'date-time', nullable: true }, createdAt: { type: 'string', format: 'date-time' } } },
       CreatedHealthShare: { type: 'object', required: ['id', 'token', 'expiresAt'], properties: { id: { type: 'integer' }, token: { type: 'string', description: 'Secret token returned only when the share is created.' }, expiresAt: { type: 'string', format: 'date-time' } } },
