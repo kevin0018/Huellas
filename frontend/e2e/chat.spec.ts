@@ -29,6 +29,7 @@ test('chat holds the reading position, isolates incoming messages and confirms r
   const visits = page.getByRole('button', { name: /Visitas a gatos/ });
   await expect(visits).toHaveAccessibleName(/2 mensajes sin leer/);
   await visits.click();
+  await expect(visits).toBeFocused();
   const log = page.getByRole('log');
   await expect(log.getByText('Última visita')).toBeInViewport();
   await expect(page.locator('.chat-thread')).toHaveCSS('border-top-left-radius', '0px');
@@ -72,9 +73,29 @@ test('chat holds the reading position, isolates incoming messages and confirms r
     await expect(log.getByText('Visita confirmada')).toBeInViewport();
     expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(1);
   }
-  await page.getByRole('button', { name: 'Conversaciones', exact: true }).click();
-  await page.getByRole('button', { name: /Paseos de fin/ }).click();
+  const back = page.getByRole('button', { name: 'Conversaciones', exact: true });
+  const otherRow = page.getByRole('button', { name: /Paseos de fin/ });
+  await back.press('Enter');
+  await expect(visits).toBeFocused();
+  await otherRow.press('Enter');
+  await expect(back).toBeFocused();
   await expect(log.getByText('Otro mensaje privado')).toBeInViewport();
   await expect(log.getByText('Visita confirmada')).toHaveCount(0);
   await expect.poll(unread).toBe(0);
+
+  const input = page.getByRole('textbox', { name: 'Mensaje' });
+  await input.fill('Confirmado');
+  await input.press('Enter');
+  await expect(log.getByText('Confirmado', { exact: true })).toBeInViewport();
+  await expect(input).toHaveValue('');
+  await expect(input).toBeFocused();
+  await page.keyboard.type('Nueva frase');
+  await expect(input).toHaveValue('Nueva frase');
+  await back.press('Enter');
+  await expect(otherRow).toBeFocused();
+  await visits.press('Enter');
+  await expect(input).toHaveValue('');
+  await back.press('Enter');
+  await otherRow.press('Enter');
+  await expect(input).toHaveValue('Nueva frase');
 });

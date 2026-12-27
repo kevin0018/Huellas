@@ -172,8 +172,16 @@ export default function ChatView() {
   const [mobileThread, setMobileThread] = useState(false);
   const opened = useRef<string | null>(null);
   const page = useRef<HTMLElement>(null);
+  const backToList = useRef<HTMLButtonElement>(null);
   const userId = AuthService.getUser()?.id;
   const draft = selected ? drafts[selected.id] ?? '' : '';
+
+  useLayoutEffect(() => {
+    // On small screens the previous focus target disappears with its pane.
+    // On desktop the hidden back button leaves focus on the conversation row.
+    if (mobileThread) backToList.current?.focus({ preventScroll: true });
+    else page.current?.querySelector<HTMLButtonElement>('.ui-conversation[aria-pressed="true"]')?.focus();
+  }, [mobileThread]);
 
   useLayoutEffect(() => {
     const viewport = window.visualViewport;
@@ -240,7 +248,7 @@ export default function ChatView() {
           <section className="chat-thread" aria-label={translate('activeConversation')} data-mobile-hidden={!mobileThread}>
             {selected ? <>
               <header className="chat-thread__header">
-                <button type="button" className="chat-mobile-back" aria-label={translate('conversations')}
+                <button ref={backToList} type="button" className="chat-mobile-back" aria-label={translate('conversations')}
                   onClick={() => setMobileThread(false)}><ArrowLeftIcon /></button>
                 <div className="chat-thread__identity">
                   <h2>{otherPeople(selected.participants, userId) || translate('noParticipants')}</h2>
@@ -249,7 +257,7 @@ export default function ChatView() {
               </header>
               <ChatHistory key={selected.id} {...chat} userId={userId} threadId={selected.id} visible={mobileThread} />
               <form className="chat-thread__composer" onSubmit={send}>
-                <input type="text" value={draft} maxLength={5000} disabled={sending}
+                <input type="text" value={draft} maxLength={5000} readOnly={sending}
                   onChange={event => setDrafts({ ...drafts, [selected.id]: event.currentTarget.value })}
                   placeholder={translate('messagePlaceholder')} aria-label={translate('message')} />
                 <button type="submit" className="ui-button" disabled={!draft.trim() || sending || chat.loadingThread}>
