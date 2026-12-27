@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures';
+import { backgroundAlpha } from './surfaces';
 
 test('chat holds the reading position, isolates incoming messages and confirms reads at the bottom', async ({ accounts, page }) => {
   const owner = await accounts.create();
@@ -33,6 +34,16 @@ test('chat holds the reading position, isolates incoming messages and confirms r
   await expect(page.locator('.chat-thread')).toHaveCSS('border-top-left-radius', '0px');
   await expect(page.locator('.chat-thread')).toHaveCSS('border-bottom-left-radius', '0px');
   await expect(page.locator('.chat-thread__header')).toHaveCSS('border-top-left-radius', '0px');
+  await expect(page.locator('.chat-thread__composer')).toHaveCSS('border-bottom-left-radius', '0px');
+  expect(await backgroundAlpha(page.locator('.chat-thread'))).toBe(0);
+  const historyAlpha = await backgroundAlpha(log);
+  expect(historyAlpha).toBeGreaterThan(0);
+  expect(historyAlpha).toBeLessThan(255);
+  for (const selector of ['.chat-sidebar', '.chat-thread__header', '.chat-thread__composer', '.ui-chat-bubble--other']) {
+    const surface = page.locator(selector).first();
+    expect(await backgroundAlpha(surface)).toBe(255);
+    await expect(surface).toHaveCSS('opacity', '1');
+  }
   for (const pane of [log, page.locator('.chat-conversation-list')]) {
     await expect(pane).toHaveCSS('overflow-y', 'auto');
     await expect(pane).toHaveCSS('scrollbar-width', 'thin');

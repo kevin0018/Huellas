@@ -166,16 +166,16 @@
 }
 @supports (color: color-mix(in srgb, white, transparent)) {
   :root {
-    --panel-opacity: 76%;
-    --print-opacity: 86%;
+    --panel-opacity: 72%;
+    --print-opacity: 83%;
     --panel-surface: color-mix(in srgb, var(--color-surface-raised) var(--panel-opacity), transparent);
     --panel-paper: color-mix(in srgb, var(--color-paper) var(--panel-opacity), transparent);
     --print-wash: color-mix(in srgb, var(--color-surface) var(--print-opacity), transparent);
-    --dialog-wash: color-mix(in srgb, var(--color-surface) 94%, transparent);
+    --dialog-wash: color-mix(in srgb, var(--color-surface) 92%, transparent);
   }
   :root.dark {
-    --panel-opacity: 80%;
-    --print-opacity: 93%;
+    --panel-opacity: 76%;
+    --print-opacity: 90%;
   }
   @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
     :root, :root.dark {

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { backgroundAlpha } from './surfaces';
 
 test('the care notebook supports keyboard navigation and keeps the chosen page across languages', async ({ page }) => {
   await page.goto('/');
@@ -28,16 +29,8 @@ for (const width of [320, 1440]) {
       const checkSurfaces = async () => {
         await expect(panel).toHaveCSS('background-image', 'none');
         await expect(panel.locator('.auth-content')).toHaveCSS('opacity', '1');
-        const [paper, cover] = await panel.evaluate(root => {
-          const ctx = document.createElement('canvas').getContext('2d')!;
-          return [root, root.querySelector('.record-cover')!].map(element => {
-            ctx.clearRect(0, 0, 1, 1);
-            ctx.fillStyle = getComputedStyle(element).backgroundColor;
-            ctx.fillRect(0, 0, 1, 1);
-            return ctx.getImageData(0, 0, 1, 1).data[3];
-          });
-        });
-        expect(paper).toBe(255);
+        expect(await backgroundAlpha(panel)).toBe(255);
+        const cover = await backgroundAlpha(panel.locator('.record-cover'));
         expect(cover).toBeGreaterThan(0);
         expect(cover).toBeLessThan(255);
       };
