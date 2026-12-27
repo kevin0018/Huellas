@@ -33,7 +33,10 @@ function Record({ petId }: { petId: number }) {
       if (!current) return;
       setRecord(undefined);
       if (caught instanceof ApiError && caught.status === 401) setUnauthorized(true);
-      else setError(messageFromError(caught, 'loadPetError'));
+      else if (caught instanceof ApiError && (caught.status === 403 || caught.status === 404)) {
+        // A private record that cannot be opened should not reveal whether it exists.
+        setError({ translationKey: 'petRecordUnavailable' });
+      } else setError(messageFromError(caught, 'loadPetError'));
     }
     applicationServices.pets.getPetById(petId).then(pet => {
       if (current && pet?.id === petId) setRecord(createPetRecord(pet, fail));

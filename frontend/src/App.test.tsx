@@ -222,17 +222,24 @@ describe('persistent pet records', () => {
       .mockImplementationOnce(async () => Response.json(pet))
       .mockImplementationOnce(async () => Response.json({ error: 'Access denied' }, { status: 403 }));
     renderAt('/procedures-view/9');
-    expect(await screen.findByRole('alert')).toHaveTextContent('Access denied');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Esta ficha no está disponible');
+    expect(screen.queryByText('Access denied')).not.toBeInTheDocument();
     expect(screen.queryByText('Miso')).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Cartilla' })).not.toBeInTheDocument();
   });
 
-  it('does not request a private panel if the API refuses the pet identity', async () => {
+  it.each([
+    ['es', 'Esta ficha no está disponible'],
+    ['ca', 'Aquesta fitxa no està disponible'],
+    ['en', 'This pet record is unavailable'],
+  ])('localizes a missing pet without requesting private panels in %s', async (language, message) => {
+    localStorage.setItem('language', language);
     fetchMock.mockImplementationOnce(async () => Response.json({ user: owner }))
       .mockImplementationOnce(async () => Response.json({ error: 'Resource not found' }, { status: 404 }));
     renderAt('/pets/9/health');
-    expect(await screen.findByRole('alert')).toHaveTextContent('Resource not found');
-    expect(screen.queryByRole('button', { name: 'Compartir' })).not.toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent(message);
+    expect(screen.queryByText('Resource not found')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^(Compartir|Comparteix|Share)/ })).not.toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });
