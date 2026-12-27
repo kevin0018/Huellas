@@ -118,8 +118,9 @@ a { color: inherit; text-decoration-thickness: 0.08em; text-underline-offset: 0.
 
 .ui-contrast-action { color: var(--color-accent-ink); }
 
+:root { --animal-pattern: url("/media/bg_phone_userhome.png"); }
+
 main {
-  --animal-pattern: url("/media/bg_phone_userhome.png");
   --paper-wash: color-mix(in srgb, var(--color-paper) 40%, transparent);
   background-color: var(--color-paper);
   background-image: linear-gradient(var(--paper-wash), var(--paper-wash)), var(--animal-pattern);
@@ -138,11 +139,11 @@ main {
 }
 
 @media (min-width: 48rem) {
-  main { --animal-pattern: url("/media/bg_tablet_userhome.png"); }
+  :root { --animal-pattern: url("/media/bg_tablet_userhome.png"); }
 }
 
 @media (min-width: 64rem) {
-  main { --animal-pattern: url("/media/bg_desktop_userhome.png"); }
+  :root { --animal-pattern: url("/media/bg_desktop_userhome.png"); }
 }
 
 .ui-panel,

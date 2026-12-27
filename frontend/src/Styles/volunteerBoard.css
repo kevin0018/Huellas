@@ -46,7 +46,7 @@
 
 .volunteer-directory {
   --directory-inset: clamp(1rem, 2vw, 1.75rem);
-  background: var(--color-surface);
+  background: var(--panel-surface);
   border-radius: 1.25rem;
 }
 

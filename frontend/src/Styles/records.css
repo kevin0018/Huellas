@@ -5,7 +5,8 @@ main.record-page {
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto 1fr;
   min-height: calc(100dvh - var(--nav-height));
-  background: var(--color-surface);
+  background-color: var(--color-surface);
+  background-image: linear-gradient(var(--print-wash), var(--print-wash)), var(--animal-pattern);
   color: var(--color-ink);
 }
 

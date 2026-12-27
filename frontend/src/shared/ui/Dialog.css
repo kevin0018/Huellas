@@ -18,7 +18,9 @@ html:has(.dialog[open]) {
   scroll-padding: var(--space-4);
   border: 0;
   border-radius: 1.25rem;
-  background: var(--color-surface);
+  background-color: var(--color-surface);
+  background-image: linear-gradient(var(--dialog-wash), var(--dialog-wash)), var(--animal-pattern, none);
+  background-position: center top;
   box-shadow: 0 1.5rem 5rem rgb(7 28 19 / 24%);
   color: var(--color-ink);
   overflow-wrap: anywhere;
@@ -29,7 +31,6 @@ html:has(.dialog[open]) {
 
 .dialog::backdrop {
   background: rgb(10 34 24 / 56%);
-  backdrop-filter: blur(3px);
 }
 
 .dialog__surface {

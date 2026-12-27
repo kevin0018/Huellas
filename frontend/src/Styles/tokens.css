@@ -156,5 +156,35 @@
   --color-success-ink: oklch(19% 0.045 326);
 }
 
+/* Panels let the page print through. Full-width sheets and dialogs carry
+   their own print so a form underneath a dialog can never show through. */
+:root {
+  --panel-surface: var(--color-surface-raised);
+  --panel-paper: var(--color-paper);
+  --print-wash: var(--color-surface);
+  --dialog-wash: var(--color-surface);
+}
+@supports (color: color-mix(in srgb, white, transparent)) {
+  :root {
+    --panel-opacity: 76%;
+    --print-opacity: 86%;
+    --panel-surface: color-mix(in srgb, var(--color-surface-raised) var(--panel-opacity), transparent);
+    --panel-paper: color-mix(in srgb, var(--color-paper) var(--panel-opacity), transparent);
+    --print-wash: color-mix(in srgb, var(--color-surface) var(--print-opacity), transparent);
+    --dialog-wash: color-mix(in srgb, var(--color-surface) 94%, transparent);
+  }
+  :root.dark {
+    --panel-opacity: 80%;
+    --print-opacity: 93%;
+  }
+  @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+    :root, :root.dark {
+      --panel-opacity: 100%;
+      --print-opacity: 100%;
+      --dialog-wash: var(--color-surface);
+    }
+  }
+}
+
 .font-caprasimo { font-family: var(--font-display); }
 .font-nunito { font-family: var(--font-body); }

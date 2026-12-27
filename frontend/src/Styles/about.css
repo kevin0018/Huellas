@@ -1,4 +1,8 @@
-main.about-page { background-color: var(--color-surface); background-image: none; }
+main.about-page {
+  background-color: var(--color-surface);
+  background-image: linear-gradient(var(--print-wash), var(--print-wash)), var(--animal-pattern);
+  background-blend-mode: normal;
+}
 .about-page :is(h1, h2, h3, p) { overflow-wrap: anywhere; }
 .about-story { background: var(--color-paper-3); }
 .about-story .public-shell, .about-service {
@@ -17,7 +21,6 @@ main.about-page { background-color: var(--color-surface); background-image: none
 .about-story .public-title span { display: block; color: var(--color-accent); }
 .about-story .public-intro { max-width: 47ch; line-height: 1.6; }
 .about-family { width: min(100%, 31rem); height: auto; margin-inline: auto; }
-.about-service section { background: var(--color-surface); }
 .about-service h2 { font-size: clamp(1.35rem, 2.15vw, 1.75rem); text-wrap: balance; }
 .about-service p, .about-team p { margin-top: .75rem; color: var(--color-ink-soft); line-height: 1.65; }
 .about-team { background: var(--color-paper); padding-block: clamp(2.25rem, 4vw, 4rem); text-align: center; }

@@ -41,7 +41,12 @@ for (const width of [320, 375, 414, 768, 1440]) {
           const contrasts = await page.locator('main section, main header').evaluateAll(sections => sections.flatMap(section => {
             const context = document.createElement('canvas').getContext('2d');
             if (!context) throw new Error('Canvas required to resolve rendered CSS colors');
-            const luminance = (color: string) => {
+            const luminance = (color: string, base?: string) => {
+              context.clearRect(0, 0, 1, 1);
+              if (base) {
+                context.fillStyle = base;
+                context.fillRect(0, 0, 1, 1);
+              }
               context.fillStyle = color;
               context.fillRect(0, 0, 1, 1);
               const channels = [...context.getImageData(0, 0, 1, 1).data].slice(0, 3).map(value => {
@@ -50,8 +55,13 @@ for (const width of [320, 375, 414, 768, 1440]) {
               });
               return channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
             };
-            const background = luminance(getComputedStyle(section).backgroundColor);
-            return [...section.querySelectorAll('h1,h2,h3,p,a')].map(element => {
+            const styles = getComputedStyle(section);
+            // Transparent service sections sit directly over the page print.
+            // Bound their contrast even for a black or white pixel in the asset.
+            const background = styles.backgroundColor === 'rgba(0, 0, 0, 0)'
+              ? luminance(styles.getPropertyValue('--print-wash'), document.documentElement.classList.contains('dark') ? 'white' : 'black')
+              : luminance(styles.backgroundColor);
+            return [...section.querySelectorAll('h1,h1 span,h2,h3,p,a')].map(element => {
               const foreground = luminance(getComputedStyle(element).color);
               return (Math.max(foreground, background) + 0.05) / (Math.min(foreground, background) + 0.05);
             });
