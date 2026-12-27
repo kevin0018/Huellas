@@ -22,7 +22,7 @@ for (const width of [375, 1440]) {
     await page.getByRole('button', { name: 'Iniciar Sesión', exact: true }).click();
     await expect(page).toHaveURL(/\/user-home$/);
     await expect(page.getByRole('heading', { name: 'Todavía no tienes mascotas' })).toBeVisible();
-    await expectNoTrailingScroll(page, 'Siguientes cuidados');
+    await expectNoTrailingScroll(page, 'Mis animales');
 
     if (width === 375) await page.getByRole('button', { name: 'Abrir menú' }).click();
     await page.getByRole('link', { name: 'Buscar voluntarios' }).click();
