@@ -18,13 +18,14 @@ for (const width of [320, 375, 414, 768, 1440]) {
           await expect(page.locator('html')).toHaveAttribute('lang', code);
           if (path === '/about') {
             const aboutCopy = {
-              en: ['More time together. Better care.', 'A better life, by your side.'],
-              ca: ['Més temps junts. Més cura.', 'Una vida millor, al teu costat.'],
-              es: ['Más tiempo juntos. Más cuidado.', 'Una vida mejor, a tu lado.'],
+              en: ['More time together. Better care.', 'Help from neighbours'],
+              ca: ['Més temps junts. Més cura.', 'Ajuda entre veïns'],
+              es: ['Más tiempo juntos. Más cuidado.', 'Ayuda entre vecinos'],
             }[code];
             if (!aboutCopy) throw new Error(`Missing About expectations for ${code}`);
             await expect(page.getByRole('heading', { level: 1 })).toHaveText(aboutCopy[0]);
-            await expect(page.getByText(aboutCopy[1], { exact: true })).toBeVisible();
+            await expect(page.getByRole('region', { name: aboutCopy[1] })).toBeVisible();
+            await expect(page.getByRole('contentinfo')).toBeVisible();
             await expect(page.getByRole('heading', { name: 'Kevin Hernandez' })).toBeVisible();
           }
           expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -37,7 +38,7 @@ for (const width of [320, 375, 414, 768, 1440]) {
           expect(overflow).toEqual([]);
         }
         if (path === '/about') {
-          const contrasts = await page.getByRole('region', { name: 'Nuestra Visión' }).evaluate(section => {
+          const contrasts = await page.locator('main section, main header').evaluateAll(sections => sections.flatMap(section => {
             const context = document.createElement('canvas').getContext('2d');
             if (!context) throw new Error('Canvas required to resolve rendered CSS colors');
             const luminance = (color: string) => {
@@ -50,11 +51,12 @@ for (const width of [320, 375, 414, 768, 1440]) {
               return channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
             };
             const background = luminance(getComputedStyle(section).backgroundColor);
-            return [...section.querySelectorAll('h2,p')].map(element => {
+            return [...section.querySelectorAll('h1,h2,h3,p,a')].map(element => {
               const foreground = luminance(getComputedStyle(element).color);
               return (Math.max(foreground, background) + 0.05) / (Math.min(foreground, background) + 0.05);
             });
-          });
+          }));
+          expect(contrasts.length).toBeGreaterThan(15);
           for (const contrast of contrasts) expect(contrast).toBeGreaterThanOrEqual(4.5);
         }
         await page.screenshot({ path: testInfo.outputPath(`${path === '/' ? 'home' : 'about'}.png`), fullPage: true });

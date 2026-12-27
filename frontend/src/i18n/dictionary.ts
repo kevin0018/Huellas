@@ -431,9 +431,9 @@ export const en = {
   homeNextDescription: "Check upcoming appointments and preventive care. Mark what is done and keep the next step in sight.",
   homeTogetherTitle: "Care brings us together.",
   homeTogetherDescription: "We built Huellas from something we share: wanting to take better care of our pets. Meet the people behind the project.",
-  aboutTitle: "More time together. Better care.",
-  aboutBelief: "They’re family. That’s where it all begins.",
-  aboutVisionStatement: "A better life, by your side.",
+  aboutTitle: "More time together.",
+  aboutTitleEnd: "Better care.",
+  aboutOrigin: "We built Huellas because we wanted one place to look up our pets’ last vaccinations and see when their next checkups were due.",
 
   huellas: "Huellas",
   appDescription:
@@ -448,17 +448,12 @@ export const en = {
   supportAnAnimal: "Support a Pet",
 
   // --- About Us ---
-  ourMission: "Our Mission",
-  ourMissionText:
-    "We know your pets are family. Our purpose is to give you peace of mind, knowing you're caring for them in the best way possible. We turn complex health management—appointments, vaccines, diets—into a simple, intuitive experience, so you can spend less time organizing and more time enjoying every walk, game, and moment together.",
-  ourVision: "Our Vision",
-  ourVisionText:
-    "We dream of a future where every pet lives a longer, healthier, and happier life in a home where they are understood and loved. We aspire to be the platform that strengthens the unbreakable bond between people and their animals, building a global community of informed and empowered owners.",
+  aboutRecordsTitle: "A health book for each pet",
+  aboutRecordsText: "Keep visits, treatments and documents together. Before an appointment, choose what to include in a summary, preview it and decide when the link expires.",
+  aboutCommunityTitle: "Help from neighbours",
+  aboutCommunityText: "Need someone to walk your dog or check on your cat? Browse volunteer posts and use the chat to arrange a visit. You can also offer help from your profile.",
   meetTheTeam: "Meet the Team",
-  meetTheTeamText:
-    "The Huellas team is made up of developers and designers but, most importantly, we're pet owners just like you. The idea was born from our own need to better organize our pets' care and feel confident we were doing it right. That's why we built the tool we always wanted for ourselves.",
-  meetTheTeamText2:
-    "That dedication is reflected in a simple, reliable platform designed to give you peace of mind and more quality time with your pet.",
+  meetTheTeamText: "We design and build Huellas. We also share our homes with the animals who gave us the idea.",
 
   // --- Auth / Login / register ---
   login: "Log In",
@@ -1100,9 +1095,9 @@ export const es: LocaleMap = {
   homeNextDescription: "Consulta las próximas citas y cuidados preventivos. Marca lo que ya está hecho y ten a la vista el siguiente paso.",
   homeTogetherTitle: "Cuidar nos une.",
   homeTogetherDescription: "Creamos Huellas a partir de algo que compartimos: querer cuidar mejor de nuestras mascotas. Conoce a las personas detrás del proyecto.",
-  aboutTitle: "Más tiempo juntos. Más cuidado.",
-  aboutBelief: "Son familia. Y por ahí empieza todo.",
-  aboutVisionStatement: "Una vida mejor, a tu lado.",
+  aboutTitle: "Más tiempo juntos.",
+  aboutTitleEnd: "Más cuidado.",
+  aboutOrigin: "Creamos Huellas porque queríamos tener a mano las últimas vacunas de nuestros animales y saber cuándo les tocaba volver al veterinario.",
 
   huellas: "Huellas",
   appDescription:
@@ -1117,17 +1112,12 @@ export const es: LocaleMap = {
   supportAnAnimal: "Apoya a un peludito",
 
   // --- About Us ---
-  ourMission: "Nuestra Misión",
-  ourMissionText:
-    "Entendemos que tus compañeros peludos son parte de tu familia, y nuestro propósito es darte la tranquilidad de que estás cuidando de ellos de la mejor manera posible. Transformamos la complejidad de la gestión de su salud —citas, vacunas, dietas— en una experiencia sencilla e intuitiva, para que puedas dedicar menos tiempo a la organización y más a lo que de verdad importa: disfrutar de cada paseo, juego y momento de compañía.",
-  ourVision: "Nuestra Visión",
-  ourVisionText:
-    "Soñamos con un futuro donde cada mascota viva una vida más larga, saludable y feliz en un hogar que la comprende y la cuida con confianza. Aspiramos a ser la plataforma que fortalezca el vínculo inquebrantable entre las personas y sus animales, creando una comunidad global de dueños informados y empoderados.",
+  aboutRecordsTitle: "Una cartilla por animal",
+  aboutRecordsText: "Guarda las visitas, los tratamientos y los informes. Antes de la consulta puedes elegir qué incluir en el resumen, revisarlo y decidir cuándo caduca el enlace.",
+  aboutCommunityTitle: "Ayuda entre vecinos",
+  aboutCommunityText: "¿Necesitas que alguien pasee a tu perro o visite a tu gato? Busca en el tablón de voluntariado y concreta los detalles por chat. También puedes ofrecer tu ayuda desde tu perfil.",
   meetTheTeam: "Conoce al Equipo",
-  meetTheTeamText:
-    "El equipo de Huellas está formado por programadores, diseñadores y, ante todo, dueños de mascotas. La idea nació de nuestra propia necesidad de organizar mejor el cuidado de nuestros compañeros y tener la certeza de estar haciéndolo bien. Por eso, creamos la herramienta que siempre quisimos tener a nuestro alcance.",
-  meetTheTeamText2:
-    "Nuestra dedicación se traduce en una plataforma sencilla y fiable, pensada para darte seguridad y más tiempo de calidad con tu mascota.",
+  meetTheTeamText: "Diseñamos y programamos Huellas. También compartimos casa con los animales que nos dieron la idea.",
 
   // --- Auth / Login / Register ---
   login: "Iniciar Sesión",
@@ -1764,9 +1754,9 @@ export const ca: LocaleMap = {
   homeNextDescription: "Consulta les properes cites i cures preventives. Marca el que ja està fet i tingues a la vista el pas següent.",
   homeTogetherTitle: "Cuidar ens uneix.",
   homeTogetherDescription: "Vam crear Huellas a partir d’una cosa que compartim: voler cuidar millor les nostres mascotes. Coneix les persones darrere del projecte.",
-  aboutTitle: "Més temps junts. Més cura.",
-  aboutBelief: "Són família. I tot comença aquí.",
-  aboutVisionStatement: "Una vida millor, al teu costat.",
+  aboutTitle: "Més temps junts.",
+  aboutTitleEnd: "Més cura.",
+  aboutOrigin: "Vam crear Huellas perquè volíem tenir a mà les últimes vacunes dels nostres animals i saber quan els tocava tornar al veterinari.",
 
   huellas: "Huellas",
   appDescription:
@@ -1781,17 +1771,12 @@ export const ca: LocaleMap = {
   supportAnAnimal: "Dóna suport a un pelut",
   
   // --- About Us ---
-  ourMission: "La Nostra Missió",
-  ourMissionText:
-    "Entenem que els teus companys peluts són part de la teva família, i el nostre propòsit és donar-te la tranquil·litat que estàs cuidant d'ells de la millor manera possible. Transformem la complexitat de la gestió de la seva salut —cites, vacunes, dietes— en una experiència senzilla i intuïtiva, perquè puguis dedicar menys temps a l'organització i més al que de veritat importa: gaudir de cada passeig, joc i moment de companyia.",
-  ourVision: "La Nostra Visió",
-  ourVisionText:
-    "Somiem amb un futur on cada mascota visqui una vida més llarga, saludable i feliç en una llar que la comprèn i la cuida amb confiança. Aspirem a ser la plataforma que enforteixi el vincle indestructible entre les persones i els seus animals, creant una comunitat global de propietaris informats i empoderats.",
+  aboutRecordsTitle: "Una cartilla per animal",
+  aboutRecordsText: "Desa les visites, els tractaments i els informes. Abans de la consulta pots triar què vols incloure en el resum, revisar-lo i decidir quan caduca l’enllaç.",
+  aboutCommunityTitle: "Ajuda entre veïns",
+  aboutCommunityText: "Necessites que algú passegi el teu gos o visiti el teu gat? Busca al tauler de voluntariat i concreta els detalls pel xat. També pots oferir ajuda des del teu perfil.",
   meetTheTeam: "Coneix l'Equip",
-  meetTheTeamText:
-    "L'equip de Huellas està format per programadors, dissenyadors i, sobretot, propietaris de mascotes. La idea va néixer de la nostra pròpia necessitat d'organitzar millor la cura dels nostres companys i tenir la certesa d'estar-ho fent bé. Per això, vam crear l'eina que sempre vam voler tenir al nostre abast.",
-  meetTheTeamText2:
-    "La nostra dedicació es tradueix en una plataforma senzilla i fiable, pensada per donar-te seguretat i més temps de qualitat amb la teva mascota.",
+  meetTheTeamText: "Dissenyem i programem Huellas. També compartim casa amb els animals que ens van donar la idea.",
 
   // --- Auth / Login / Register ---
   login: "Iniciar Sessió",
