@@ -6,7 +6,9 @@ import { postCategories, postCategoryTranslationKeys } from '../features/volunte
 import { useTranslation } from '../i18n/hooks/hook';
 import { messageFromError, translateMessage, type LocalizedMessage } from '../i18n/message';
 import { Capability, hasCapability, isOwner } from '../modules/auth/domain/User';
-import { useChat } from '../modules/chat/application/useChat';
+import { contactVolunteer } from '../features/volunteering/contactVolunteer';
+import { Dialog } from '../shared/ui/Dialog';
+import { localeByLanguage } from '../i18n/locale';
 import { useVolunteerPosts } from '../modules/posts/application/useVolunteerPosts';
 import type { PostCategory, VolunteerPostListItem } from '../modules/posts/domain/types';
 import { AsyncContent } from '../shared/ui/AsyncContent';
@@ -88,26 +90,17 @@ function authorName(post: VolunteerPostListItem) {
   return `${post.author.name} ${post.author.last_name}`.trim();
 }
 
-function PostDescription({ post }: { post: VolunteerPostListItem }) {
-  const { translate } = useTranslation();
-  const [expanded, setExpanded] = useState(false);
-  const long = post.content.length > 240;
-  const id = `post-description-${post.id}`;
+function CategoryDrawing({ category }: { category: PostCategory }) {
   return (
-    <>
-      <p id={id}>{long && !expanded ? `${post.content.slice(0, 240).trimEnd()}…` : post.content}</p>
-      {long && (
-        <button type="button" className="offer-more" aria-expanded={expanded} aria-controls={id} onClick={() => setExpanded(!expanded)}>
-          {translate(expanded ? 'collapsePost' : 'showFullPost')}
-        </button>
-      )}
-    </>
+    <svg aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke="var(--art-ink)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      {categoryDrawings[category]}
+    </svg>
   );
 }
 
 export default function VolunteerBoard() {
   const navigate = useNavigate();
-  const { translate } = useTranslation();
+  const { translate, currentLanguage } = useTranslation();
   const user = useSessionUser();
   const canPublish = hasCapability(user, Capability.PUBLISH_VOLUNTEER_POSTS);
   const canContact = hasCapability(user, Capability.USE_CHAT);
@@ -117,12 +110,16 @@ export default function VolunteerBoard() {
   const [pendingId, setPendingId] = useState<number | null>(null);
   const [deleting, setDeleting] = useState<VolunteerPostListItem | null>(null);
   const [actionError, setActionError] = useState<{ id: number; message: LocalizedMessage } | null>(null);
-  const { createConversation, conversations, loading: chatLoading } = useChat();
+  const [detailId, setDetailId] = useState<number | null>(null);
   const { items, total, page, pageSize, loading, error, goToPage, reload } = useVolunteerPosts({
     pageSize: 12,
     category: category === 'ALL' ? undefined : category,
     authorId: myOnly ? user?.id : undefined,
   });
+
+  const detail = items.find(post => post.id === detailId);
+  const ownDetail = detail?.author.id === user?.id;
+  const dateFormat = new Intl.DateTimeFormat(localeByLanguage[currentLanguage], { dateStyle: 'long' });
 
   // Category and ownership are server filters. Text matching covers the loaded page.
   const needle = searchable(query);
@@ -155,16 +152,8 @@ export default function VolunteerBoard() {
     setPendingId(post.id);
     setActionError(null);
     try {
-      const existing = conversations.find(conversation =>
-        conversation.participants.length === 2 &&
-        conversation.participants.some(person => person.id === authorId) &&
-        conversation.participants.some(person => person.id === user.id) &&
-        (conversation.title === post.title || conversation.title?.endsWith(`: ${post.title}`))
-      );
-      const conversation = existing ?? await createConversation(
-        translate('postConversationTitle', { title: post.title }), [user.id, authorId],
-      );
-      navigate(`/chat?postId=${post.id}&with=${authorId}&conversationId=${conversation.id}`);
+      const conversationId = await contactVolunteer(user.id, post, translate('postConversationTitle', { title: post.title }));
+      navigate(`/chat?postId=${post.id}&with=${authorId}&conversationId=${conversationId}`);
     } catch {
       setActionError({ id: post.id, message: { translationKey: 'chatStartError' } });
     } finally {
@@ -232,15 +221,12 @@ export default function VolunteerBoard() {
               </div>
             )}
             {matches.map(post => {
-              const own = user?.id === post.author.id;
               const author = authorName(post);
               const categoryKey = postCategoryTranslationKeys[post.category];
               return (
                 <article key={post.id} className="volunteer-offer" aria-labelledby={`post-title-${post.id}`}>
                   <div className="offer-author">
-                    <svg aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke="var(--art-ink)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      {categoryDrawings[post.category]}
-                    </svg>
+                    <CategoryDrawing category={post.category} />
                     <div>
                       <p className="offer-person">{author}</p>
                       <p>{translate(categoryKey)}</p>
@@ -248,24 +234,17 @@ export default function VolunteerBoard() {
                   </div>
                   <div className="offer-copy">
                     <h2 id={`post-title-${post.id}`}>{post.title}</h2>
-                    <PostDescription post={post} />
+                    <p>{post.content.length > 240 ? post.content.slice(0, 240).trimEnd() + '…' : post.content}</p>
                   </div>
-                  <div className="offer-actions">
-                    {own ? (
-                      <button type="button" disabled={pendingId !== null} onClick={() => setDeleting(post)} className="offer-delete" aria-describedby={`post-title-${post.id}`}>
-                        {translate('delete')}
-                      </button>
-                    ) : canContact && (
-                      <button type="button" disabled={pendingId !== null || chatLoading} onClick={() => contact(post)} aria-describedby={`post-title-${post.id}`}>
-                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M21 11a9 9 0 0 1-13 8l-5 1 1-5a9 9 0 1 1 17-4Z" />
-                          <path d="M8 9h8m-8 4h5" />
-                        </svg>
-                        {pendingId === post.id ? translate('processing') : translate('contactAction')}
-                      </button>
-                    )}
-                  </div>
-                  {actionError?.id === post.id && <p role="alert">{translateMessage(actionError.message, translate)}</p>}
+                  <button type="button" className="offer-open" aria-haspopup="dialog"
+                    aria-describedby={`post-title-${post.id}`} aria-label={translate('viewVolunteerByName', { name: author })}
+                    onClick={() => { setActionError(null); setDetailId(post.id); }}>
+                    {translate('viewVolunteer')}
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M4 12h16m-6-6 6 6-6 6" />
+                    </svg>
+                  </button>
+                  {!detail && actionError?.id === post.id && <p role="alert">{translateMessage(actionError.message, translate)}</p>}
                 </article>
               );
             })}
@@ -279,6 +258,40 @@ export default function VolunteerBoard() {
             </nav>
           )}
         </section>
+        {detail && <Dialog isOpen title={authorName(detail)} preventClose={pendingId !== null}
+          onClose={() => { setDetailId(null); setActionError(null); }}>
+          <div className="offer-detail">
+            <div className="offer-author">
+              <CategoryDrawing category={detail.category} />
+              <div>
+                <p>{translate(postCategoryTranslationKeys[detail.category])}</p>
+                <h3>{detail.title}</h3>
+              </div>
+            </div>
+            <p className="offer-detail__text">{detail.content}</p>
+            {detail.publishedAt && <p className="offer-detail__date">
+              {translate('publishedOn', { date: dateFormat.format(new Date(detail.publishedAt)) })}
+            </p>}
+          </div>
+          {actionError?.id === detail.id && <p className="form-alert" role="alert">{translateMessage(actionError.message, translate)}</p>}
+          {ownDetail ? (
+            <div className="modal-form__actions">
+              <button type="button" className="ui-button ui-button--danger" onClick={() => { setDetailId(null); setDeleting(detail); }}>
+                {translate('delete')}
+              </button>
+            </div>
+          ) : canContact && (
+            <div className="modal-form__actions">
+              <button type="button" className="ui-button" disabled={pendingId !== null} onClick={() => contact(detail)}>
+                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M21 11a9 9 0 0 1-13 8l-5 1 1-5a9 9 0 1 1 17-4Z" />
+                  <path d="M8 9h8m-8 4h5" />
+                </svg>
+                {pendingId === detail.id ? translate('processing') : translate('contactAction')}
+              </button>
+            </div>
+          )}
+        </Dialog>}
         {deleting && <DeleteDialog title={translate('confirmDeletePost')} description={deleting.title}
           onClose={() => setDeleting(null)} onConfirm={() => removePost(deleting)} />}
       </div>

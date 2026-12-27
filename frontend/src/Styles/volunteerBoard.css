@@ -109,6 +109,7 @@
 .volunteer-empty { font-weight: 600; }
 
 .volunteer-offer {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
@@ -144,11 +145,24 @@
   text-underline-offset: .2em;
 }
 
-.offer-actions { justify-self: end; }
-.offer-actions button { display: flex; align-items: center; gap: .5rem; }
-.offer-actions svg { width: 1.25rem; flex: none; }
-.offer-actions .offer-delete, .volunteer-offer [role="alert"] { color: var(--color-error); }
-.volunteer-offer [role="alert"] { grid-column: 1 / -1; font-size: var(--text-sm); }
+.offer-open {
+  display: inline-flex;
+  align-items: center;
+  justify-self: end;
+  gap: .5rem;
+  cursor: pointer;
+}
+.offer-open svg { width: 1.125rem; }
+.offer-open::after { content: ''; position: absolute; inset: 0; border-radius: .5rem; }
+.offer-open:focus-visible { outline: none; }
+.offer-open:focus-visible::after { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.volunteer-offer [role="alert"] { color: var(--color-error); grid-column: 1 / -1; font-size: var(--text-sm); }
+
+.offer-detail { display: grid; gap: 1rem; }
+.offer-detail h3 { font-size: 1.25rem; line-height: 1.25; margin-top: .2rem; }
+.offer-detail__text { white-space: pre-wrap; line-height: 1.6; }
+.offer-detail__date { color: var(--color-ink-soft); font-size: var(--text-sm); }
+.offer-detail ~ .modal-form__actions { display: flex; justify-content: flex-end; }
 
 .volunteer-pages {
   display: flex;
@@ -162,14 +176,15 @@
 
 @media (hover: hover) {
   .volunteer-directory button:not(:disabled):hover { text-decoration: underline; }
+  .volunteer-offer:hover .offer-copy h2 { color: var(--color-accent); }
 }
 
 @media (max-width: 24rem) {
   .volunteer-heading h1 { font-size: clamp(1.6rem, 7.7vw, 1.85rem); }
   .volunteer-filters { padding-inline: .75rem; gap: .5rem; }
-  .volunteer-category span, .offer-actions svg { display: none; }
+  .volunteer-category span, .offer-open svg { display: none; }
   .offer-author { gap: .375rem; }
-  .offer-actions button { font-size: var(--text-sm); }
+  .volunteer-directory .offer-open { font-size: var(--text-sm); }
   .volunteer-search input::placeholder { font-size: var(--text-sm); }
 }
 
