@@ -1,7 +1,6 @@
 main.family-page {
   padding-top: clamp(.75rem, 2vw, 1.5rem);
   padding-inline: var(--page-gutter);
-  background: var(--color-surface);
   color: var(--color-ink);
 }
 
