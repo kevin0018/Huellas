@@ -12,6 +12,15 @@ for (const width of [320, 375, 414, 768, 1440]) {
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
         await page.evaluate(() => document.fonts.ready);
         await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+        const footer = page.getByRole('contentinfo');
+        if (path === '/') {
+          await expect(footer.getByRole('link', { name: 'Sobre Nosotros' })).toHaveAttribute('href', '/about');
+        } else {
+          await expect(footer).toHaveCount(0);
+          const gap = await page.locator('.about-team').evaluate(team =>
+            document.documentElement.scrollHeight - Math.max(innerHeight, team.getBoundingClientRect().bottom + scrollY));
+          expect(Math.abs(gap)).toBeLessThanOrEqual(1);
+        }
         for (const [language, code] of [['English', 'en'], ['Català', 'ca'], ['Español', 'es']]) {
           await page.getByRole('button', { name: /Cambiar idioma|Change language|Canvia l'idioma/ }).click();
           await page.getByRole('button', { name: language, exact: true }).click();
@@ -25,7 +34,6 @@ for (const width of [320, 375, 414, 768, 1440]) {
             if (!aboutCopy) throw new Error(`Missing About expectations for ${code}`);
             await expect(page.getByRole('heading', { level: 1 })).toHaveText(aboutCopy[0]);
             await expect(page.getByRole('region', { name: aboutCopy[1] })).toBeVisible();
-            await expect(page.getByRole('contentinfo')).toBeVisible();
             await expect(page.getByRole('heading', { name: 'Kevin Hernandez' })).toBeVisible();
           }
           expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

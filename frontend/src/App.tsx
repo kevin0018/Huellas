@@ -61,12 +61,12 @@ const App: React.FC = () => {
         <Routes>
           <Route element={<PageLayout withFooter />}>
             <Route path="/" element={<HomePage />} />
-            <Route path="/about" element={<AboutUs />} />
             <Route path="/reset-password" element={<ResetPasswordView />} />
             <Route path="/terms" element={<TermsView />} />
             <Route path="*" element={<NotFoundView />} />
           </Route>
           <Route element={<PageLayout />}>
+            <Route path="/about" element={<AboutUs />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
             <Route element={<ProtectedRoute />}>

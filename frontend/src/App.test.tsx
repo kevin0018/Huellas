@@ -69,14 +69,14 @@ describe('application route loading', () => {
     expect(document.documentElement.lang).toBe('en');
   });
 
-  it('keeps the same footer across pages that show it and hides it on sign-in', async () => {
+  it('links to About from the terms footer and omits the footer on About and sign-in', async () => {
     renderAt('/terms');
     await screen.findByRole('heading', { name: 'Términos y privacidad' });
     const footer = screen.getByRole('contentinfo');
 
     fireEvent.click(within(footer).getByRole('link', { name: 'Sobre Nosotros' }));
     await screen.findByRole('heading', { name: 'Más tiempo juntos. Más cuidado.' });
-    expect(screen.getByRole('contentinfo')).toBe(footer);
+    expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('link', { name: 'Iniciar Sesión' }));
     await screen.findByRole('heading', { name: 'Iniciar Sesión' });
