@@ -1,7 +1,7 @@
 import { ClientError } from '../../shared/errors/ClientError';
 import { ensureResponseOk, fetchResponse } from '../../shared/api/response';
 import { AuthService } from '../auth/infra/AuthService.js';
-import type { HealthDocument, HealthEvent, HealthEventDraft } from './HealthEvent.js';
+import type { HealthDocument, HealthEvent, HealthEventDraft, HealthShare, HealthSummaryOptions } from './HealthEvent.js';
 import { API_BASE_URL } from '../../shared/api/apiConfig.js';
 
 const apiUrl = API_BASE_URL;
@@ -12,8 +12,8 @@ async function parseResponse<T>(response: Response): Promise<T> {
 }
 
 export class ApiHealthEventRepository {
-  private summaryBody(sections: string[], periodFrom: string, periodTo: string) {
-    return { sections, periodFrom: periodFrom || null, periodTo: periodTo ? `${periodTo}T23:59:59.999Z` : null };
+  private summaryBody({ sections, periodFrom, periodTo }: HealthSummaryOptions) {
+    return { sections, periodFrom: periodFrom ? `${periodFrom}T00:00:00.000Z` : null, periodTo: periodTo ? `${periodTo}T23:59:59.999Z` : null };
   }
   async list(petId: number): Promise<HealthEvent[]> {
     return parseResponse(await fetchResponse(`${apiUrl}/pets/${petId}/health-events`, {
@@ -73,15 +73,37 @@ export class ApiHealthEventRepository {
     await ensureResponseOk(response);
   }
 
-  async exportSummary(petId: number, sections: string[], periodFrom: string, periodTo: string): Promise<void> {
-    const response = await fetchResponse(`${apiUrl}/pets/${petId}/health-export`, { method: 'POST', headers: { ...AuthService.getAuthHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify(this.summaryBody(sections, periodFrom, periodTo)) });
+  private async summaryResponse(petId: number, options: HealthSummaryOptions) {
+    const response = await fetchResponse(`${apiUrl}/pets/${petId}/health-export`, {
+      method: 'POST',
+      headers: { ...AuthService.getAuthHeaders(), 'Content-Type': 'application/json' },
+      body: JSON.stringify(this.summaryBody(options)),
+    });
     await ensureResponseOk(response);
-    const url = URL.createObjectURL(await response.blob()); const anchor = window.document.createElement('a');
+    return response;
+  }
+
+  async previewSummary(petId: number, options: HealthSummaryOptions): Promise<string> {
+    return (await this.summaryResponse(petId, options)).text();
+  }
+
+  async exportSummary(petId: number, options: HealthSummaryOptions): Promise<void> {
+    const response = await this.summaryResponse(petId, options);
+    const url = URL.createObjectURL(await response.blob());
+    const anchor = window.document.createElement('a');
     anchor.href = url; anchor.download = `cartilla-${petId}.html`; anchor.click(); URL.revokeObjectURL(url);
   }
 
-  async createShare(petId: number, sections: string[], periodFrom: string, periodTo: string): Promise<{ id: number; token: string; expiresAt: string }> {
-    return parseResponse(await fetchResponse(`${apiUrl}/pets/${petId}/health-shares`, { method: 'POST', headers: { ...AuthService.getAuthHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify({ ...this.summaryBody(sections, periodFrom, periodTo), expiresInHours: 24 }) }));
+  async createShare(petId: number, options: HealthSummaryOptions): Promise<HealthShare & { token: string }> {
+    return parseResponse(await fetchResponse(`${apiUrl}/pets/${petId}/health-shares`, {
+      method: 'POST',
+      headers: { ...AuthService.getAuthHeaders(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...this.summaryBody(options), expiresInHours: 24 }),
+    }));
+  }
+
+  async listShares(petId: number): Promise<HealthShare[]> {
+    return parseResponse(await fetchResponse(`${apiUrl}/pets/${petId}/health-shares`, { headers: AuthService.getAuthHeaders() }));
   }
 
   async revokeShare(id: number): Promise<void> {

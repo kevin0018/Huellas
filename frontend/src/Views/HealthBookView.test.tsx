@@ -2,7 +2,7 @@
 
 import '@testing-library/jest-dom/vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import HealthBookView from './HealthBookView';
 import { ClientError } from '../shared/errors/ClientError';
@@ -19,6 +19,8 @@ const services = vi.hoisted(() => ({
     deleteDocument: vi.fn(),
     downloadDocument: vi.fn(),
     exportSummary: vi.fn(),
+    previewSummary: vi.fn(),
+    listShares: vi.fn(),
     list: vi.fn(),
     revokeShare: vi.fn(),
     update: vi.fn(),
@@ -105,8 +107,15 @@ afterEach(() => {
   localStorage.clear();
 });
 
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); };
+  HTMLDialogElement.prototype.close = function () { this.removeAttribute('open'); };
+});
+
 beforeEach(() => {
-  vi.clearAllMocks();
+  vi.resetAllMocks();
+  services.healthEvents.listShares.mockResolvedValue([]);
+  services.healthEvents.previewSummary.mockResolvedValue('<h2>Vacunas</h2>');
   services.healthEvents.list.mockResolvedValue(events);
   services.healthEvents.update.mockResolvedValue(events[0]);
   services.pets.getPetById.mockResolvedValue(pet);
@@ -165,6 +174,46 @@ describe('HealthBookView', () => {
     expect(services.healthEvents.create).not.toHaveBeenCalled();
   });
 
+  it('requires an explicit selection and never publishes on preview, cancellation or failure', async () => {
+    localStorage.setItem('language', 'en');
+    renderView();
+    await screen.findByText('Revisión anual');
+    const review = screen.getByRole('button', { name: 'Preview link' });
+    expect(review).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Download HTML' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Vaccines' }));
+    fireEvent.change(screen.getByLabelText(/^From/), { target: { value: '2026-03-02' } });
+    fireEvent.change(screen.getByLabelText(/^To /), { target: { value: '2026-03-01' } });
+    expect(review).toBeDisabled();
+    fireEvent.change(screen.getByLabelText(/^To /), { target: { value: '2026-03-03' } });
+    fireEvent.click(review);
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByTitle('Preview link')).toHaveAttribute('sandbox', '');
+    expect(services.healthEvents.previewSummary).toHaveBeenCalledWith(7, { sections: ['vaccinations'], periodFrom: '2026-03-02', periodTo: '2026-03-03' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    services.healthEvents.previewSummary.mockRejectedValueOnce(new ClientError('REQUEST_FAILED'));
+    fireEvent.click(review);
+    expect(await screen.findByRole('alert')).toHaveTextContent('The summary could not be generated');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(services.healthEvents.createShare).not.toHaveBeenCalled();
+  });
+
+  it('offers revocation only for existing active links and never recovers tokens', async () => {
+    localStorage.setItem('language', 'en');
+    const expiresAt = new Date(Date.now() + 3600000).toISOString();
+    services.healthEvents.listShares.mockResolvedValue([
+      { id: 1, expiresAt, revokedAt: new Date().toISOString() },
+      { id: 2, expiresAt: new Date(Date.now() - 1).toISOString() },
+      { id: 3, expiresAt },
+    ]);
+    renderView();
+    const revoke = await screen.findByRole('button', { name: 'Revoke link' });
+    expect(screen.queryByRole('link', { name: /shared-health/ })).not.toBeInTheDocument();
+    fireEvent.click(revoke);
+    await waitFor(() => expect(revoke).not.toBeInTheDocument());
+    expect(services.healthEvents.revokeShare).toHaveBeenCalledWith(3);
+  });
+
   it('localizes health event labels, dates and summary controls', async () => {
     localStorage.setItem('language', 'en');
     renderView();
@@ -209,13 +258,15 @@ it.each([
   services.healthEvents.downloadDocument.mockRejectedValue(failure);
   services.healthEvents.exportSummary.mockRejectedValue(failure);
   services.healthEvents.revokeShare.mockRejectedValue(failure);
-  services.healthEvents.createShare.mockResolvedValue({ id: 42, token: 'share-token', expiresAt: '2030-09-18T12:00:00.000Z' });
+  services.healthEvents.createShare.mockResolvedValue({ id: 42, token: 'share-token', expiresAt: new Date(Date.now() + 3600000).toISOString() });
   renderView();
   await screen.findByText('Revisión anual');
   if (action === 'download') fireEvent.click(screen.getByRole('button', { name: 'vacuna.pdf' }));
+  if (action !== 'download') fireEvent.click(screen.getByRole('checkbox', { name: 'Vaccines' }));
   if (action === 'export') fireEvent.click(screen.getByRole('button', { name: 'Download HTML' }));
   if (action === 'revoke') {
-    fireEvent.click(screen.getByRole('button', { name: '24-hour link' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Preview link' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Create 24-hour link' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Revoke link' }));
   }
   expect(await screen.findByRole('alert')).toHaveTextContent(english);
