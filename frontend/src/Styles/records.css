@@ -15,6 +15,23 @@ main.record-page {
   background: var(--color-paper-3);
 }
 
+/* Use the lightness of the original animal print as a mask for the green ink. */
+html:has(.pet-cover, .account-cover) { scrollbar-gutter: stable; }
+:is(.pet-cover, .account-cover, .patterned-cover) { position: relative; isolation: isolate; }
+:is(.pet-cover, .account-cover, .patterned-cover)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--color-accent);
+  mask-image: linear-gradient(black, black), var(--animal-pattern);
+  mask-mode: alpha, luminance;
+  mask-composite: exclude;
+  mask-position: center top;
+  pointer-events: none;
+  opacity: .8;
+}
+
 .record-content {
   width: 100%;
   max-width: 53rem;
@@ -63,8 +80,16 @@ main.record-page {
   .record-cover {
     padding: 3rem 2.5rem 3rem max(var(--page-gutter), calc(100% - 19rem));
   }
+  .record-cover > :is(.book-cover, .account-identity) {
+    position: sticky;
+    top: calc(var(--nav-height) + 1.5rem);
+  }
   .record-content {
     margin: 0;
     padding: 3.5rem clamp(2.5rem, 5vw, 5rem);
   }
+}
+
+@media (min-width: 60rem) and (min-height: 46rem) {
+  .record-cover > :is(.book-cover, .account-identity) { top: calc(var(--nav-height) + 3rem); }
 }

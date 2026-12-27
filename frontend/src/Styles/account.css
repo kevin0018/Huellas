@@ -4,26 +4,29 @@
   pointer-events: auto;
 }
 
-.account-cover {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) min(37%, 18rem);
-  align-items: center;
-  gap: var(--space-2);
-}
-
 .account-identity {
+  display: grid;
+  gap: .75rem;
+  max-width: 49rem;
+  margin-inline: auto;
   min-width: 0;
   overflow-wrap: anywhere;
   line-height: 1.45;
 }
 
-.account-cover .record-back { margin-bottom: var(--space-2); }
+.account-person {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) min(37%, 18rem);
+  align-items: center;
+  gap: .75rem;
+}
+.account-cover .record-title { font-size: clamp(1.7rem, 6vw, 2.5rem); }
 
 .account-name {
-  margin-top: var(--space-4);
-  font-size: 1.125rem;
+  font-size: 1.275rem;
   font-weight: 700;
-  letter-spacing: -.02em;
+  line-height: 1.25;
+  letter-spacing: -.025em;
 }
 
 .account-email,
@@ -34,10 +37,14 @@
 
 .account-email { color: var(--color-ink-soft); }
 
-.account-role {
-  margin-top: var(--space-3);
-  font-weight: 600;
+.account-participation {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .25rem .75rem;
 }
+.account-role { font-weight: 600; }
 
 .account-volunteer {
   min-height: 2.75rem;
@@ -51,6 +58,7 @@
 .account-volunteer:hover { color: var(--color-accent-hover); }
 
 .account-cover .login-pets {
+  grid-area: 1 / 2 / span 2;
   width: 114%;
   margin-inline: -7%;
   background: transparent;
@@ -130,17 +138,13 @@
 }
 
 @media (min-width: 60rem) {
-  .account-cover {
-    grid-template-columns: minmax(0, 1fr);
-    align-content: start;
-    gap: clamp(2.5rem, 8vh, 5rem);
-  }
-
-  .account-cover .record-back { margin-bottom: var(--space-6); }
-  .account-name { font-size: var(--text-md); margin-top: var(--space-8); }
+  .account-identity { gap: 1.5rem; }
+  .account-person { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .account-cover .record-title { font-size: 2.8rem; }
+  .account-name { font-size: 1.65rem; }
   .account-email { font-size: var(--text-base); }
-  .account-role { margin-top: var(--space-6); }
+  .account-participation { display: block; }
 
   /* The original login illustration faces a form on its left. */
-  .account-cover .login-pets { transform: scaleX(-1); }
+  .account-cover .login-pets { grid-area: auto; transform: scaleX(-1); }
 }

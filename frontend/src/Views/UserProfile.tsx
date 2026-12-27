@@ -179,24 +179,30 @@ export default function UserProfile() {
           <section className="record-cover account-cover" aria-label={translate('profileIdentity')}>
             <div className="account-identity">
               <GoBackButton className="record-back" hideIfNoHistory />
-              <h1 className="record-title">{translate('yourProfile')}</h1>
-              <p className="account-name">{user.name} {user.lastName}</p>
-              <p className="account-email">{user.email}</p>
-              <p className="account-role">{translate(volunteer ? 'volunteerRole' : 'ownerRole')}</p>
-              {owner && (
-                <button
-                  type="button"
-                  className="account-volunteer"
-                  aria-haspopup="dialog"
-                  disabled={isLoading}
-                  onClick={() => setIsVolunteerModalOpen(true)}
-                >
-                  {pending === 'volunteer' ? translate('processing') : translate(volunteer ? 'leaveVolunteering' : 'enableVolunteering')}
-                </button>
-              )}
-              {feedback('volunteer')}
+              <div className="account-person">
+                <h1 className="record-title">{translate('yourProfile')}</h1>
+                <LoginPets pose={attentive ? 'attentive' : mood} />
+                <div>
+                  <p className="account-name">{user.name} {user.lastName}</p>
+                  <p className="account-email">{user.email}</p>
+                </div>
+              </div>
+              <div className="account-participation">
+                <p className="account-role">{translate(volunteer ? 'volunteerRole' : 'ownerRole')}</p>
+                {owner && (
+                  <button
+                    type="button"
+                    className="account-volunteer"
+                    aria-haspopup="dialog"
+                    disabled={isLoading}
+                    onClick={() => setIsVolunteerModalOpen(true)}
+                  >
+                    {pending === 'volunteer' ? translate('processing') : translate(volunteer ? 'leaveVolunteering' : 'enableVolunteering')}
+                  </button>
+                )}
+                {feedback('volunteer')}
+              </div>
             </div>
-            <LoginPets pose={attentive ? 'attentive' : mood} />
           </section>
         )}>
           <div className="record-content account-content">
