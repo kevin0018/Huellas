@@ -6,7 +6,7 @@ import './LoginPets.css';
 
 export type PetPose = MascotMood | 'attentive';
 
-function LoginPets({ pose }: { pose: PetPose }) {
+export function LoginPets({ pose }: { pose: PetPose }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const currentPose = useRef(pose);
   const redraw = useRef<() => void>(() => {});

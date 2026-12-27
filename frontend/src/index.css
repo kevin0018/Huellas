@@ -3,6 +3,7 @@
 @import "./shared/ui/Dialog.css";
 @import "./Styles/workspaces.css";
 @import "./Styles/care.css";
+@import "./Styles/records.css";
 @import "./Styles/publicPages.css";
 @import "tailwindcss";
 
@@ -130,7 +131,7 @@ main {
   background-position: center top;
 }
 
-.dark main {
+.dark main:where(:not(.record-page)) {
   --paper-wash: color-mix(in srgb, var(--color-paper) 54%, transparent);
   background-color: white;
   background-blend-mode: normal, difference;

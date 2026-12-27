@@ -12,7 +12,23 @@ for (const width of [375, 1440]) {
     await page.getByRole('button', { name: 'Mostrar contraseña', exact: true }).click();
     await page.getByRole('button', { name: 'Iniciar Sesión', exact: true }).click();
     await expect(page).toHaveURL(/\/user-home$/);
+    if (width === 1440) await page.evaluate(() => localStorage.setItem('theme', 'dark'));
     await page.goto('/user-profile');
+    if (width === 1440) {
+      await expect(page.locator('html')).toHaveClass(/dark/);
+      const profile = page.locator('main.record-page');
+      await expect(profile).toBeVisible();
+      const colors = await profile.evaluate(element => {
+        const styles = getComputedStyle(element);
+        return [styles.color, styles.backgroundColor].map(value => value.match(/\d+/g)!.map(Number));
+      });
+      const [text, background] = colors.map(([red, green, blue]) => {
+        const linear = [red, green, blue].map(channel => channel / 255)
+          .map(c => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+        return linear[0] * 0.2126 + linear[1] * 0.7152 + linear[2] * 0.0722;
+      });
+      expect((text + 0.05) / (background + 0.05)).toBeGreaterThanOrEqual(4.5);
+    }
     const current = page.locator('#currentPassword');
     const next = page.locator('#newPassword');
     const confirm = page.locator('#confirmPassword');

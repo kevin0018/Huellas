@@ -1,33 +1,48 @@
-import PasswordInput, { PasswordCompanion } from '../shared/ui/PasswordInput';
-import { LocalizedError, messageFromError, translateMessage, type LocalizedMessage } from '../i18n/message';
-import { useTranslation } from '../i18n/hooks/hook';
-import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import GoBackButton from "../Components/GoBackButton";
-import VolunteerModal from "../Components/VolunteerModal";
+import { useState, useEffect, type ChangeEvent, type FormEvent } from 'react';
+import { useNavigate } from 'react-router-dom';
+import GoBackButton from '../Components/GoBackButton';
+import VolunteerModal from '../Components/VolunteerModal';
 import { authActions } from '../features/auth/authActions';
-import type { User } from '../modules/auth/domain/User';
-import { isVolunteer, isOwner } from '../modules/auth/domain/User';
+import { useTranslation } from '../i18n/hooks/hook';
+import { LocalizedError, messageFromError, translateMessage, type LocalizedMessage } from '../i18n/message';
+import { isVolunteer, isOwner, type User } from '../modules/auth/domain/User';
+import PasswordInput, { PasswordCompanion } from '../shared/ui/PasswordInput';
+import { LoginPets } from './LoginPets';
+import '../Styles/account.css';
+
+type AccountAction = 'profile' | 'password' | 'volunteer';
+
+const personalFields = [
+  { id: 'name', label: 'name', autoComplete: 'given-name' },
+  { id: 'lastName', label: 'lastNameLabel', autoComplete: 'family-name' },
+  { id: 'email', label: 'emailLabel', autoComplete: 'email' },
+] as const;
+
+const passwordFields = [
+  { id: 'currentPassword', label: 'currentPassword', autoComplete: 'current-password' },
+  { id: 'newPassword', label: 'newPassword', autoComplete: 'new-password' },
+  { id: 'confirmPassword', label: 'confirmPasswordLabel', autoComplete: 'new-password' },
+] as const;
+
+const emptyPasswords = { currentPassword: '', newPassword: '', confirmPassword: '' };
+
+function personalDetails(user: User) {
+  const { name, lastName, email, description = '' } = user;
+  return { name, lastName, email, description };
+}
 
 export default function UserProfile() {
   const { translate } = useTranslation();
   const navigate = useNavigate();
   const [user, setUser] = useState<User | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
+  const [details, setDetails] = useState({ name: '', lastName: '', email: '', description: '' });
+  const [passwords, setPasswords] = useState(emptyPasswords);
+  const [attentive, setAttentive] = useState(false);
+  const [pending, setPending] = useState<AccountAction | null>(null);
   const [isVolunteerModalOpen, setIsVolunteerModalOpen] = useState(false);
-  const [pendingVolunteerChange, setPendingVolunteerChange] = useState<boolean | null>(null);
-  const [error, setError] = useState<LocalizedMessage | null>('');
-  const [showSuccessToast, setShowSuccessToast] = useState(false);
-  const [formData, setFormData] = useState({
-    name: '',
-    lastName: '',
-    email: '',
-    isVolunteer: false,
-    description: '',
-    currentPassword: '',
-    newPassword: '',
-    confirmPassword: ''
-  });
+  const [error, setError] = useState<{ action: AccountAction; message: LocalizedMessage } | null>(null);
+  const [saved, setSaved] = useState<AccountAction | null>(null);
+  const isLoading = pending !== null;
 
   useEffect(() => {
     const loadUserProfile = async () => {
@@ -35,21 +50,11 @@ export default function UserProfile() {
         const userSession = await authActions.currentUser();
         if (userSession) {
           setUser(userSession);
-          setFormData({
-            name: userSession.name,
-            lastName: userSession.lastName,
-            email: userSession.email,
-            isVolunteer: isVolunteer(userSession),
-            description: userSession.description || '',
-            currentPassword: '',
-            newPassword: '',
-            confirmPassword: ''
-          });
+          setDetails(personalDetails(userSession));
         } else {
           navigate('/');
         }
-      } catch (error) {
-        console.error('Error loading user profile:', error);
+      } catch {
         navigate('/');
       }
     };
@@ -57,130 +62,94 @@ export default function UserProfile() {
     loadUserProfile();
   }, [navigate]);
 
-  // Helper function to show toast message
-  const showToastMessage = () => {
-    setShowSuccessToast(true);
-    // Auto-hide toast after 4 seconds
-    setTimeout(() => setShowSuccessToast(false), 4000);
+  useEffect(() => {
+    if (!saved) return;
+    const timeout = setTimeout(() => setSaved(null), 4000);
+    return () => clearTimeout(timeout);
+  }, [saved]);
+
+  const handleDetailChange = (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const { name, value } = event.target;
+    setDetails(previous => ({ ...previous, [name]: value }));
+    if (saved === 'profile') setSaved(null);
+    if (error?.action === 'profile') setError(null);
   };
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    const { name, value, type } = e.target;
-    const checked = 'checked' in e.target ? e.target.checked : undefined;
-    setFormData(prev => ({
-      ...prev,
-      [name]: type === 'checkbox' ? checked : value
-    }));
-
-    // Clear messages when user starts typing
-    if (error) setError('');
+  const handlePasswordChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = event.target;
+    setPasswords(previous => ({ ...previous, [name]: value }));
+    if (saved === 'password') setSaved(null);
+    if (error?.action === 'password') setError(null);
   };
 
-  const handleUpdateProfile = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsLoading(true);
-    setError('');
+  const handleUpdateProfile = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!user) return;
+    setPending('profile');
+    setError(null);
+    setSaved(null);
 
     try {
-      const updatedUser = await authActions.updateProfile(formData);
-
-      // Update local user state with the complete user data from backend
+      const { name, lastName, email, description } = details;
+      const updatedUser = await authActions.updateProfile({
+        name, lastName, email,
+        ...(isOwner(user) && isVolunteer(user) && { description }),
+      });
       setUser(updatedUser);
-      setFormData(prev => ({
-        ...prev,
-        name: updatedUser.name,
-        lastName: updatedUser.lastName,
-        email: updatedUser.email,
-        description: updatedUser.description || ''
-      }));
-      showToastMessage();
-    } catch (error) {
-      setError(messageFromError(error, 'updateProfileError'));
+      setDetails(personalDetails(updatedUser));
+      setSaved('profile');
+    } catch (reason) {
+      setError({ action: 'profile', message: messageFromError(reason, 'updateProfileError') });
     } finally {
-      setIsLoading(false);
+      setPending(null);
     }
   };
 
-  const handleChangePassword = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleChangePassword = async (event: FormEvent) => {
+    event.preventDefault();
+    const { currentPassword, newPassword, confirmPassword } = passwords;
+    setSaved(null);
 
-    if (formData.newPassword !== formData.confirmPassword) {
-      setError({ translationKey: 'passwordMismatch' });
+    if (newPassword !== confirmPassword) {
+      setError({ action: 'password', message: { translationKey: 'passwordMismatch' } });
+      return;
+    }
+    if (newPassword.length < 6) {
+      setError({ action: 'password', message: { translationKey: 'passwordTooShort' } });
       return;
     }
 
-    if (formData.newPassword.length < 6) {
-      setError({ translationKey: 'passwordTooShort' });
-      return;
-    }
-
-    setIsLoading(true);
-    setError('');
-
+    setPending('password');
+    setError(null);
     try {
-      await authActions.changePassword(formData.currentPassword, formData.newPassword);
-
-      // Clear password fields
-      setFormData(prev => ({
-        ...prev,
-        currentPassword: '',
-        newPassword: '',
-        confirmPassword: ''
-      }));
-      showToastMessage();
-    } catch (error) {
-      setError(messageFromError(error, 'changePasswordError'));
+      await authActions.changePassword(currentPassword, newPassword);
+      setPasswords(emptyPasswords);
+      setSaved('password');
+    } catch (reason) {
+      setError({ action: 'password', message: messageFromError(reason, 'changePasswordError') });
     } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleVolunteerToggle = async () => {
-    if (!user) return;
-
-    const newVolunteerStatus = !isVolunteer(user);
-    setPendingVolunteerChange(newVolunteerStatus);
-
-    // Always open modal for confirmation, whether becoming or leaving volunteer
-    setIsVolunteerModalOpen(true);
-  };
-
-  const executeVolunteerToggle = async (becomesVolunteer: boolean, description?: string) => {
-    if (!user) return;
-
-    setIsLoading(true);
-    setError('');
-
-    try {
-      const updatedUser = await authActions.toggleVolunteer(becomesVolunteer, description);
-
-      // Update local user state with the complete user data from backend
-      setUser(updatedUser);
-      setFormData(prev => ({
-        ...prev,
-        isVolunteer: becomesVolunteer,
-        description: updatedUser.description || ''
-      }));
-      showToastMessage();
-    } catch (error) {
-      setError(messageFromError(error, 'volunteerStatusError'));
-      throw error instanceof Error ? error : new LocalizedError('volunteerStatusError');
-    } finally {
-      setIsLoading(false);
+      setPending(null);
     }
   };
 
   const handleVolunteerModalSubmit = async (description?: string) => {
-    if (pendingVolunteerChange !== null) {
-      await executeVolunteerToggle(pendingVolunteerChange, description);
-      setIsVolunteerModalOpen(false);
-      setPendingVolunteerChange(null);
-    }
-  };
+    if (!user || !isOwner(user)) return;
+    setPending('volunteer');
+    setError(null);
+    setSaved(null);
 
-  const handleVolunteerModalCancel = () => {
-    setIsVolunteerModalOpen(false);
-    setPendingVolunteerChange(null);
+    try {
+      const updatedUser = await authActions.toggleVolunteer(!isVolunteer(user), description);
+      setUser(updatedUser);
+      setDetails(previous => ({ ...previous, description: updatedUser.description || '' }));
+      setIsVolunteerModalOpen(false);
+      setSaved('volunteer');
+    } catch (reason) {
+      setError({ action: 'volunteer', message: messageFromError(reason, 'volunteerStatusError') });
+      throw reason instanceof Error ? reason : new LocalizedError('volunteerStatusError');
+    } finally {
+      setPending(null);
+    }
   };
 
   if (!user) {
@@ -192,233 +161,140 @@ export default function UserProfile() {
     );
   }
 
+  const volunteer = isVolunteer(user);
+  const owner = isOwner(user);
+  const feedback = (action: AccountAction) => {
+    if (error?.action === action) {
+      return <p className="account-error" role="alert">{translateMessage(error.message, translate)}</p>;
+    }
+    if (saved === action) {
+      return <p className="account-success" role="status">{translate('changesSaved')}</p>;
+    }
+  };
+
   return (
     <>
-      <main className="workspace-page">
-        <div className="workspace-shell">
-          <header className="workspace-header">
-            <GoBackButton hideIfNoHistory />
-            <div className="workspace-header__copy">
-              <h1 className="workspace-header__title">{translate('yourProfile')}</h1>
-              <p className="workspace-header__description">
-                {translate('profileDescription')}
-              </p>
-            </div>
-          </header>
-
-          <div className="workspace-layout">
-            <aside className="workspace-rail" aria-label={translate('profileIdentity')}>
-              <div className="workspace-rail__group profile-identity">
-                <div className="profile-identity__avatar">
-                  <img src="/media/pfp_sample.svg" alt={translate('profileAvatar')} />
-                </div>
-                <div>
-                  <p className="profile-identity__name">{user.name} {user.lastName}</p>
-                  <p className="profile-identity__email">{user.email}</p>
-                </div>
-              </div>
-
-              <div className="workspace-rail__group profile-role">
-                <p className="workspace-rail__label">{translate('participation')}</p>
-                <span className={`ui-status w-fit ${isVolunteer(user) ? 'ui-status--success' : 'ui-status--neutral'}`}>
-                  {isVolunteer(user) ? translate('volunteerRole') : translate('ownerRole')}
-                </span>
-                {isOwner(user) && (
-                  <button
-                    type="button"
-                    onClick={handleVolunteerToggle}
-                    disabled={isLoading}
-                    className={`ui-action px-4 py-2 ${isVolunteer(user) ? 'ui-action--danger' : 'ui-action--primary'}`}
-                  >
-                    {isLoading ? translate('processing') : isVolunteer(user) ? translate('leaveVolunteering') : translate('enableVolunteering')}
-                  </button>
-                )}
-              </div>
-            </aside>
-
-            <div className="workspace-main">
-              {error && (
-                <div className="workspace-alert ui-status--error" role="alert">
-                  {translateMessage(error, translate)}
-                </div>
+      <main className="record-page account-page">
+        <PasswordCompanion renderCompanion={({ mood }) => (
+          <section className="record-cover account-cover" aria-label={translate('profileIdentity')}>
+            <div className="account-identity">
+              <GoBackButton className="record-back" hideIfNoHistory />
+              <h1 className="record-title">{translate('yourProfile')}</h1>
+              <p className="account-name">{user.name} {user.lastName}</p>
+              <p className="account-email">{user.email}</p>
+              <p className="account-role">{translate(volunteer ? 'volunteerRole' : 'ownerRole')}</p>
+              {owner && (
+                <button
+                  type="button"
+                  className="account-volunteer"
+                  aria-haspopup="dialog"
+                  disabled={isLoading}
+                  onClick={() => setIsVolunteerModalOpen(true)}
+                >
+                  {pending === 'volunteer' ? translate('processing') : translate(volunteer ? 'leaveVolunteering' : 'enableVolunteering')}
+                </button>
               )}
-
-              <section className="workspace-section" aria-labelledby="profile-data-title">
-                <header className="workspace-section__header">
-                  <div>
-                    <h2 id="profile-data-title" className="workspace-section__title">{translate('personalDetails')}</h2>
-                    <p className="workspace-section__description">{translate('personalDetailsDescription')}</p>
+              {feedback('volunteer')}
+            </div>
+            <LoginPets pose={attentive ? 'attentive' : mood} />
+          </section>
+        )}>
+          <div className="record-content account-content">
+            <section aria-labelledby="profile-data-title">
+              <h2 id="profile-data-title">{translate('personalDetails')}</h2>
+              <form
+                className="account-form"
+                onSubmit={handleUpdateProfile}
+                onFocus={event => setAttentive(event.target.matches('input, textarea'))}
+                onBlur={() => setAttentive(false)}
+              >
+                {personalFields.map(({ id, label, autoComplete }) => (
+                  <div className={id === 'email' ? 'account-field account-full' : 'account-field'} key={id}>
+                    <label htmlFor={id}>{translate(label)}</label>
+                    <input
+                      type={id === 'email' ? 'email' : 'text'}
+                      id={id}
+                      name={id}
+                      value={details[id]}
+                      autoComplete={autoComplete}
+                      onChange={handleDetailChange}
+                      className="ui-control"
+                      disabled={isLoading}
+                      required
+                    />
                   </div>
-                </header>
+                ))}
 
-                <form onSubmit={handleUpdateProfile} className="workspace-form-grid">
-                  <div className="workspace-field">
-                  <label htmlFor="name" className="workspace-field__label">{translate('name')}</label>
-                  <input
-                    type="text"
-                    name="name"
-                    id="name"
-                    value={formData.name}
-                    onChange={handleInputChange}
-                    className="ui-control"
-                    required
-                    placeholder={translate('name')}
-                    disabled={isLoading}
-                  />
-                  </div>
-
-                  <div className="workspace-field">
-                  <label htmlFor="lastName" className="workspace-field__label">{translate('lastNameLabel')}</label>
-                  <input
-                    type="text"
-                    name="lastName"
-                    id="lastName"
-                    value={formData.lastName}
-                    onChange={handleInputChange}
-                    className="ui-control"
-                    required
-                    placeholder={translate('lastNameLabel')}
-                    disabled={isLoading}
-                  />
-                  </div>
-
-                  <div className="workspace-field workspace-field--full">
-                  <label htmlFor="email" className="workspace-field__label">{translate('emailLabel')}</label>
-                  <input
-                    type="email"
-                    name="email"
-                    id="email"
-                    value={formData.email}
-                    onChange={handleInputChange}
-                    className="ui-control"
-                    required
-                    placeholder={translate('emailExample')}
-                    disabled={isLoading}
-                  />
-                  </div>
-
-                  {isVolunteer(user) && (
-                  <div className="workspace-field workspace-field--full">
-                    <label htmlFor="description" className="workspace-field__label">{translate('volunteerDescriptionLabel')}</label>
+                {volunteer && (
+                  <div className="account-field account-full">
+                    <label htmlFor="description">{translate('volunteerDescriptionLabel')}</label>
                     <textarea
                       id="description"
                       name="description"
                       rows={3}
-                      value={formData.description}
-                      onChange={handleInputChange}
+                      value={details.description}
+                      onChange={handleDetailChange}
                       placeholder={translate('volunteerDescriptionPlaceholder')}
                       className="ui-control"
-                      disabled={isLoading || !isOwner(user)}
-                      readOnly={!isOwner(user)}
+                      disabled={isLoading || !owner}
+                      readOnly={!owner}
+                      aria-describedby={!owner ? 'profile-description-help' : undefined}
                     />
-                    {!isOwner(user) && (
-                      <p className="ui-text-muted text-xs">{translate('volunteerDescriptionReadOnly')}</p>
-                    )}
+                    {!owner && <p id="profile-description-help">{translate('volunteerDescriptionReadOnly')}</p>}
                   </div>
-                  )}
+                )}
+                <div className="account-actions account-full">
+                  <button type="submit" className="ui-action ui-action--primary" disabled={isLoading}>
+                    {translate(pending === 'profile' ? 'saving' : 'saveChanges')}
+                  </button>
+                  {feedback('profile')}
+                </div>
+              </form>
+            </section>
 
-                  <div className="workspace-form-actions">
+            <section aria-labelledby="profile-security-title">
+              <h2 id="profile-security-title">{translate('security')}</h2>
+              <form onSubmit={handleChangePassword} className="account-form">
+                {passwordFields.map(({ id, label, autoComplete }) => (
+                  <div className={id === 'currentPassword' ? 'account-field account-full' : 'account-field'} key={id}>
+                    <label htmlFor={id}>{translate(label)}</label>
+                    <PasswordInput
+                      id={id}
+                      name={id}
+                      toggleLabel={translate(label)}
+                      autoComplete={autoComplete}
+                      value={passwords[id]}
+                      onChange={handlePasswordChange}
+                      className="ui-control"
+                      disabled={isLoading}
+                      aria-describedby={id === 'newPassword' ? 'password-hint' : undefined}
+                    />
+                    {id === 'newPassword' && <p id="password-hint">{translate('passwordLengthHint')}</p>}
+                  </div>
+                ))}
+                <div className="account-actions account-full">
                   <button
                     type="submit"
-                    disabled={isLoading}
-                    className="ui-action ui-action--primary px-5 py-3"
+                    disabled={isLoading || !passwords.currentPassword || !passwords.newPassword}
+                    className="ui-action ui-action--primary"
                   >
-                    {isLoading ? translate('saving') : translate('saveChanges')}
+                    {translate(pending === 'password' ? 'changingPassword' : 'changePassword')}
                   </button>
-                  </div>
-                </form>
-              </section>
-
-              <section className="workspace-section" aria-labelledby="profile-security-title">
-                <header className="workspace-section__header">
-                  <div>
-                    <h2 id="profile-security-title" className="workspace-section__title">{translate('security')}</h2>
-                    <p className="workspace-section__description">{translate('passwordChangeDescription')}</p>
-                  </div>
-                </header>
-
-                <form onSubmit={handleChangePassword} className="workspace-form-grid">
-                  <PasswordCompanion>
-                    <div className="workspace-field workspace-field--full">
-                    <label htmlFor="currentPassword" className="workspace-field__label">{translate('currentPassword')}</label>
-                    <PasswordInput
-                      name="currentPassword"
-                      toggleLabel={translate('currentPassword')}
-                      autoComplete="current-password"
-                      id="currentPassword"
-                      value={formData.currentPassword}
-                      onChange={handleInputChange}
-                      className="ui-control"
-                      placeholder={translate('currentPasswordPlaceholder')}
-                      disabled={isLoading}
-                    />
-                    </div>
-
-                    <div className="workspace-field">
-                    <label htmlFor="newPassword" className="workspace-field__label">{translate('newPassword')}</label>
-                    <PasswordInput
-                      name="newPassword"
-                      toggleLabel={translate('newPassword')}
-                      autoComplete="new-password"
-                      id="newPassword"
-                      value={formData.newPassword}
-                      onChange={handleInputChange}
-                      className="ui-control"
-                      placeholder={translate('newPasswordPlaceholder')}
-                      disabled={isLoading}
-                    />
-                    </div>
-
-                    <div className="workspace-field">
-                    <label htmlFor="confirmPassword" className="workspace-field__label">{translate('confirmPasswordLabel')}</label>
-                    <PasswordInput
-                      name="confirmPassword"
-                      toggleLabel={translate('confirmPasswordLabel')}
-                      autoComplete="new-password"
-                      id="confirmPassword"
-                      value={formData.confirmPassword}
-                      onChange={handleInputChange}
-                      className="ui-control"
-                      placeholder={translate('confirmNewPasswordPlaceholder')}
-                      disabled={isLoading}
-                    />
-                    </div>
-
-                    <div className="workspace-form-actions">
-                    <button
-                      type="submit"
-                      disabled={isLoading || !formData.currentPassword || !formData.newPassword}
-                      className="ui-action ui-action--primary px-5 py-3"
-                    >
-                      {isLoading ? translate('changingPassword') : translate('changePassword')}
-                    </button>
-                    </div>
-                  </PasswordCompanion>
-                </form>
-              </section>
-            </div>
+                  {feedback('password')}
+                </div>
+              </form>
+            </section>
           </div>
-        </div>
+        </PasswordCompanion>
       </main>
 
-      {/* Volunteer Modal */}
       <VolunteerModal
         isOpen={isVolunteerModalOpen}
-        isCurrentlyVolunteer={isVolunteer(user)}
+        isCurrentlyVolunteer={volunteer}
         onConfirm={handleVolunteerModalSubmit}
-        onCancel={handleVolunteerModalCancel}
+        onCancel={() => setIsVolunteerModalOpen(false)}
         isLoading={isLoading}
       />
-
-      {showSuccessToast && (
-        <div className="ui-toast--success fixed bottom-4 left-1/2 transform -translate-x-1/2 z-50 px-6 py-3 rounded-lg shadow-lg flex items-center gap-2 animate-fade-in" role="status">
-          <svg aria-hidden="true" className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-          </svg>
-          <span className="font-medium">{translate('changesSaved')}</span>
-        </div>
-      )}
-
     </>
   );
 }

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import '@testing-library/jest-dom/vitest';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
@@ -22,6 +22,66 @@ afterEach(() => { cleanup(); localStorage.clear(); });
 function renderProfile() {
   return render(<TestLanguageProvider><MemoryRouter><UserProfile /></MemoryRouter></TestLanguageProvider>);
 }
+
+it('keeps unsaved passwords out of personal details and updates the cover only after saving', async () => {
+  const user = userEvent.setup();
+  actions.updateProfile.mockResolvedValue({ ...profile, name: 'María José' });
+  renderProfile();
+  const identity = await screen.findByRole('region', { name: 'Identidad y participación' });
+  await user.type(screen.getByLabelText('Contraseña actual'), 'current123');
+  await user.type(screen.getByLabelText('Nombre'), ' José');
+  expect(identity).toHaveTextContent('María García');
+  await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+  const personal = screen.getByRole('region', { name: 'Datos personales' });
+  expect(await within(personal).findByRole('status')).toHaveTextContent('Cambios guardados');
+  expect(actions.updateProfile).toHaveBeenCalledWith({ name: 'María José', lastName: 'García', email: profile.email });
+  expect(identity).toHaveTextContent('María José García');
+  expect(screen.getByLabelText('Contraseña actual')).toHaveValue('current123');
+  expect(actions.changePassword).not.toHaveBeenCalled();
+  await user.type(screen.getByLabelText('Nombre'), ' II');
+  expect(within(personal).queryByRole('status')).not.toBeInTheDocument();
+});
+
+it('shows password requirements and short-password errors in the security section', async () => {
+  const user = userEvent.setup();
+  renderProfile();
+  const security = await screen.findByRole('region', { name: 'Seguridad' });
+  expect(screen.getByLabelText('Nueva contraseña')).toHaveAccessibleDescription('Mínimo 6 caracteres');
+  await user.type(screen.getByLabelText('Contraseña actual'), 'current123');
+  await user.type(screen.getByLabelText('Nueva contraseña'), 'short');
+  await user.type(screen.getByLabelText('Confirmar contraseña'), 'short');
+  await user.click(screen.getByRole('button', { name: 'Cambiar contraseña' }));
+  expect(within(security).getByRole('alert')).toHaveTextContent('La contraseña debe tener al menos 6 caracteres');
+  expect(actions.changePassword).not.toHaveBeenCalled();
+});
+
+it('keeps a volunteer-only description read-only and hides role changes', async () => {
+  actions.currentUser.mockResolvedValue({ ...profile, type: 'volunteer', roles: ['volunteer'], description: 'Cuido gatos' });
+  renderProfile();
+  const description = await screen.findByLabelText('Descripción del voluntariado');
+  expect(description).toHaveValue('Cuido gatos');
+  expect(description).toHaveAttribute('readonly');
+  expect(description).toHaveAccessibleDescription('Este perfil solo permite consultar la descripción.');
+  expect(screen.queryByRole('button', { name: /voluntariado/i })).not.toBeInTheDocument();
+});
+
+it('lets an owner cancel or confirm leaving volunteering without losing personal edits', async () => {
+  const user = userEvent.setup();
+  actions.currentUser.mockResolvedValue({ ...profile, roles: ['owner', 'volunteer'], description: 'Cuido gatos' });
+  actions.toggleVolunteer.mockResolvedValue(profile);
+  renderProfile();
+  expect(await screen.findByLabelText('Descripción del voluntariado')).toBeEnabled();
+  await user.type(screen.getByLabelText('Nombre'), ' José');
+  await user.click(screen.getByRole('button', { name: 'Dejar el voluntariado' }));
+  await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+  expect(actions.toggleVolunteer).not.toHaveBeenCalled();
+  await user.click(screen.getByRole('button', { name: 'Dejar el voluntariado' }));
+  await user.click(screen.getByRole('button', { name: 'Sí, dejar de ser voluntario' }));
+  await screen.findByText('Perfil propietario');
+  expect(actions.toggleVolunteer).toHaveBeenCalledWith(false, undefined);
+  expect(screen.queryByLabelText('Descripción del voluntariado')).not.toBeInTheDocument();
+  expect(screen.getByLabelText('Nombre')).toHaveValue('María José');
+});
 
 it('switches profile fields and visible password validation without losing edits', async () => {
   const user = userEvent.setup();

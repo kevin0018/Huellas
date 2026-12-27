@@ -1,0 +1,146 @@
+/* The companion renders the cover alongside the two independent forms. */
+.account-page > .password-companion {
+  display: contents;
+  pointer-events: auto;
+}
+
+.account-cover {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) min(37%, 18rem);
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.account-identity {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+
+.account-cover .record-back { margin-bottom: var(--space-2); }
+
+.account-name {
+  margin-top: var(--space-4);
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: -.02em;
+}
+
+.account-email,
+.account-role,
+.account-volunteer {
+  font-size: var(--text-sm);
+}
+
+.account-email { color: var(--color-ink-soft); }
+
+.account-role {
+  margin-top: var(--space-3);
+  font-weight: 600;
+}
+
+.account-volunteer {
+  min-height: 2.75rem;
+  color: var(--color-accent);
+  font-weight: 600;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: .22em;
+}
+
+.account-volunteer:hover { color: var(--color-accent-hover); }
+
+.account-cover .login-pets {
+  width: 114%;
+  margin-inline: -7%;
+  background: transparent;
+}
+
+.account-content {
+  display: grid;
+  align-content: start;
+  gap: clamp(2.5rem, 5vw, 3.5rem);
+}
+
+.account-content h2 {
+  margin-bottom: var(--space-5);
+  font: 400 clamp(1.5rem, 2.4vw, 1.8rem)/1.2 var(--font-display);
+}
+
+.account-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-4) var(--space-5);
+}
+
+.account-full { grid-column: 1 / -1; }
+
+.account-field {
+  display: grid;
+  min-width: 0;
+  gap: .375rem;
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+.account-field label {
+  color: var(--color-ink);
+  font-weight: 600;
+}
+
+.account-field .ui-control {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.875rem;
+  padding-block: var(--space-2);
+  padding-inline-start: var(--space-3);
+  font-size: var(--text-base);
+}
+
+.account-field > .ui-control { padding-inline-end: var(--space-3); }
+.account-field textarea { resize: vertical; }
+
+.account-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-4);
+  margin-top: var(--space-1);
+}
+
+.account-actions .ui-action {
+  width: 100%;
+  padding: .5rem 1.375rem;
+}
+
+.account-error,
+.account-success {
+  overflow-wrap: anywhere;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.account-error { color: var(--color-error); }
+.account-success { color: var(--color-success); }
+
+@media (min-width: 36rem) {
+  .account-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .account-actions .ui-action { width: auto; }
+}
+
+@media (min-width: 60rem) {
+  .account-cover {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: clamp(2.5rem, 8vh, 5rem);
+  }
+
+  .account-cover .record-back { margin-bottom: var(--space-6); }
+  .account-name { font-size: var(--text-md); margin-top: var(--space-8); }
+  .account-email { font-size: var(--text-base); }
+  .account-role { margin-top: var(--space-6); }
+
+  /* The original login illustration faces a form on its left. */
+  .account-cover .login-pets { transform: scaleX(-1); }
+}
