@@ -24,6 +24,24 @@ for (const width of [320, 1440]) {
       const email = page.getByLabel('Correo Electrónico', { exact: true });
       const password = page.locator('input[name="password"]');
       const toggle = page.locator('.password-input__toggle');
+      const panel = page.locator('.auth-pet-panel');
+      const checkSurfaces = async () => {
+        await expect(panel).toHaveCSS('background-image', 'none');
+        await expect(panel.locator('.auth-content')).toHaveCSS('opacity', '1');
+        const [paper, cover] = await panel.evaluate(root => {
+          const ctx = document.createElement('canvas').getContext('2d')!;
+          return [root, root.querySelector('.record-cover')!].map(element => {
+            ctx.clearRect(0, 0, 1, 1);
+            ctx.fillStyle = getComputedStyle(element).backgroundColor;
+            ctx.fillRect(0, 0, 1, 1);
+            return ctx.getImageData(0, 0, 1, 1).data[3];
+          });
+        });
+        expect(paper).toBe(255);
+        expect(cover).toBeGreaterThan(0);
+        expect(cover).toBeLessThan(255);
+      };
+      await checkSurfaces();
       await expect(scene).toHaveAttribute('aria-hidden', 'true');
       await expect(scene).toHaveAttribute('data-pose', 'idle');
       const first = await pixels();
@@ -65,6 +83,7 @@ for (const width of [320, 1440]) {
       await page.evaluate(() => localStorage.setItem('theme', 'dark'));
       await page.reload();
       await expect(page.locator('html')).toHaveClass(/dark/);
+      await checkSurfaces();
       // Check the actual icon contrast, including any theme transition in progress.
       await expect.poll(() => page.locator('.password-input__toggle').evaluate(element => {
         const context = document.createElement('canvas').getContext('2d')!;
@@ -82,7 +101,7 @@ for (const width of [320, 1440]) {
         return (Math.max(ink, paper) + 0.05) / (Math.min(ink, paper) + 0.05);
       })).toBeGreaterThanOrEqual(3);
       const form = page.locator('.auth-pet-panel form');
-      const panelBounds = (await page.locator('.auth-pet-panel').boundingBox())!;
+      const panelBounds = (await panel.boundingBox())!;
       const formBounds = (await form.boundingBox())!;
       const bounds = (await scene.boundingBox())!;
       expect(bounds.x).toBeGreaterThanOrEqual(panelBounds.x);

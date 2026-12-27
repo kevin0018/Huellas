@@ -5,6 +5,9 @@
 .auth-pet-panel[data-compact] { --auth-width: 28rem; }
 .auth-pet-panel > .password-companion { display: contents; }
 
+/* The form sits directly on the solid page when the columns stack. */
+main.record-page.auth-pet-panel { background-image: none; }
+
 /* The illustration and heading share one compact strip above the fields on phones. */
 .auth-pet-panel .record-cover {
   grid-area: 1 / 1;
@@ -12,6 +15,7 @@
   grid-template-columns: minmax(0, 1fr);
   align-items: center;
   padding: 0;
+  background-color: color-mix(in srgb, var(--color-paper-3) var(--panel-opacity, 100%), transparent);
 }
 .auth-illustration,
 .auth-header,
