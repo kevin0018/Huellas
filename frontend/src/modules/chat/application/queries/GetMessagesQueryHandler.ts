@@ -10,6 +10,6 @@ export class GetMessagesQueryHandler {
   }
 
   async handle(query: GetMessagesQuery): Promise<Message[]> {
-    return this.chatRepository.getMessages(query.conversationId);
+    return this.chatRepository.getMessages(query.conversationId, query.before);
   }
 }

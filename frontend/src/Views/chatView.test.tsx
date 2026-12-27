@@ -8,6 +8,8 @@ import LanguageProvider from '../i18n/LanguageProvider';
 
 const mocks = vi.hoisted(() => ({
   selectConversation: vi.fn(),
+  unread: 1,
+  empty: false,
 }));
 
 vi.mock('../modules/auth/infra/AuthService', () => ({
@@ -15,14 +17,14 @@ vi.mock('../modules/auth/infra/AuthService', () => ({
 }));
 vi.mock('../modules/chat/application/useChat', () => ({
   useChat: () => ({
-    conversations: [{
+    conversations: mocks.empty ? [] : [{
       id: 7,
       title: 'Consulta sobre: Paseo de Nala',
       participants: [
         { id: 1, name: 'Kevin', lastName: 'Tutor' },
         { id: 2, name: 'Marta', lastName: 'Voluntaria' },
       ],
-      unreadCount: 1,
+      unreadCount: mocks.unread,
       isArchived: false,
     }],
     selectedConversation: null,
@@ -38,6 +40,8 @@ vi.mock('../modules/chat/application/useChat', () => ({
 describe('ChatView', () => {
   beforeEach(() => {
     localStorage.clear();
+    mocks.unread = 1;
+    mocks.empty = false;
     mocks.selectConversation.mockReset().mockResolvedValue(undefined);
   });
 
@@ -52,6 +56,25 @@ describe('ChatView', () => {
       </MemoryRouter>,
     );
   }
+
+  it('only renders a badge for unread messages, with the full count in its accessible name', () => {
+    mocks.unread = 0;
+    const read = renderChat();
+    expect(read.container.querySelector('.conversation-unread')).toBeNull();
+    expect(screen.getByRole('button', { name: /^Marta Voluntaria Consulta/ })).toBeTruthy();
+    read.unmount();
+    mocks.unread = 123;
+    renderChat();
+    expect(screen.getByRole('button', { name: /123 mensajes sin leer/ })).toBeTruthy();
+    expect(screen.getByText('99+')).toBeTruthy();
+  });
+
+  it('offers no conversation actions for an empty inbox', () => {
+    mocks.empty = true;
+    renderChat();
+    expect(screen.getByText('No hay conversaciones')).toBeTruthy();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
 
   it('switches from the conversation list to the thread on narrow layouts', async () => {
     renderChat();

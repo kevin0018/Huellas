@@ -1,4 +1,5 @@
 import { io, Socket } from 'socket.io-client';
+import { API_BASE_URL } from '../../../shared/api/apiConfig';
 import { AuthService } from '../../auth/infra/AuthService';
 import type { Message } from '../domain/Conversation';
 
@@ -29,7 +30,7 @@ export class SocketService {
       return;
     }
 
-    const socketUrl = import.meta.env.VITE_SOCKET_URL || 'http://localhost:3000';
+    const socketUrl = import.meta.env.VITE_SOCKET_URL || new URL(API_BASE_URL, window.location.href).origin;
 
     this.socket = io(socketUrl, {
       auth: {
@@ -124,6 +125,8 @@ export class SocketService {
       const index = eventListeners.indexOf(callback);
       if (index > -1) {
         eventListeners.splice(index, 1);
+        if (!eventListeners.length) this.listeners.delete(event);
+        if (!this.listeners.size) this.disconnect();
       }
     }
   }

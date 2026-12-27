@@ -88,8 +88,9 @@ export class ApiChatRepository implements ChatRepository {
     });
   }
 
-  async getMessages(conversationId: number): Promise<Message[]> {
-    return this.makeRequest<Message[]>(`/chat/conversations/${conversationId}/messages`);
+  async getMessages(conversationId: number, before?: number): Promise<Message[]> {
+    const query = before === undefined ? 'latest=1' : `before=${before}`;
+    return this.makeRequest<Message[]>(`/chat/conversations/${conversationId}/messages?${query}`);
   }
 
   async markMessageAsRead(messageId: number): Promise<void> {
