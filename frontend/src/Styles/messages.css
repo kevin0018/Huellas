@@ -26,8 +26,10 @@
   min-height: 0;
   grid-template-rows: minmax(0, 1fr);
   grid-template-columns: minmax(17.5rem, 32%) minmax(0, 1fr);
-  border-radius: 1.5rem;
-  background: var(--color-surface);
+}
+.chat-sidebar {
+  border-radius: 1.5rem 0 0 1.5rem;
+  background: var(--panel-surface);
 }
 .chat-sidebar, .chat-thread {
   min-height: 0;
@@ -59,8 +61,8 @@
   overflow-wrap: anywhere;
 }
 .chat-thread__identity h2 { -webkit-line-clamp: 1; }
-.chat-thread { background: var(--color-paper); border-radius: 1.5rem; }
-.chat-thread__header { background: var(--color-paper-3); border-radius: 1.5rem 1.5rem 0 0; }
+.chat-thread { background: var(--panel-paper); border-radius: 0 1.5rem 1.5rem 0; }
+.chat-thread__header { background: var(--color-paper-3); border-radius: 0 1.5rem 0 0; }
 .chat-mobile-back { display: none; }
 .chat-conversation-list, .chat-thread__messages {
   flex: 1;
@@ -68,6 +70,17 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
+  scrollbar-color: var(--color-accent) transparent;
+}
+@supports not (scrollbar-color: auto) {
+  :is(.chat-conversation-list, .chat-thread__messages)::-webkit-scrollbar { width: .5rem; }
+  :is(.chat-conversation-list, .chat-thread__messages)::-webkit-scrollbar-thumb {
+    background: var(--color-accent);
+    border-radius: var(--radius-pill);
+  }
+}
+@media (forced-colors: active) {
+  .chat-conversation-list, .chat-thread__messages { scrollbar-color: auto; scrollbar-width: auto; }
 }
 .chat-conversation-list { padding: .375rem .625rem .875rem; }
 .ui-conversation {
@@ -188,6 +201,8 @@
 @media (max-width: 47.999rem) {
   .chat-page { padding: .625rem; }
   .chat-workspace { grid-template-columns: minmax(0, 1fr); }
+  .chat-sidebar, .chat-thread { border-radius: 1.5rem; }
+  .chat-thread__header { border-radius: 1.5rem 1.5rem 0 0; }
   .chat-workspace [data-mobile-hidden=true] { display: none; }
   .chat-mobile-back { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; flex-shrink: 0; color: var(--color-accent); }
   .chat-mobile-back svg { width: 1.35rem; height: 1.35rem; }
