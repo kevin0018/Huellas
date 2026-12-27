@@ -42,7 +42,16 @@ describe('health share access', () => {
     expect(Object.keys(select).filter(key => select[key])).toEqual(['allergies', 'active_medications', 'medical_conditions']);
   });
 
-  it.each([null, 'identity', [], ['events', 'unknown']].map(sections => ({ sections })))('fails closed for malformed stored sections %j', async ({ sections }) => {
+  it('keeps older links with repeated sections readable without adding any other section', async () => {
+    const { service, findFirst, findUnique } = fixture();
+    findFirst.mockResolvedValue({ ...share, sections: Array(5).fill('critical') });
+    const html = await service.view('old-link');
+    expect(html?.match(/Test allergy/g)).toHaveLength(1);
+    const { select } = findUnique.mock.calls[0][0];
+    expect(Object.keys(select).filter(key => select[key])).toEqual(['allergies', 'active_medications', 'medical_conditions']);
+  });
+
+  it.each([null, 'identity', [], ['events', 'unknown'], ['critical', 'critical', 'unknown']].map(sections => ({ sections })))('fails closed for malformed stored sections %j', async ({ sections }) => {
     const { service, findFirst, findUnique } = fixture();
     findFirst.mockResolvedValue({ ...share, sections });
     expect(await service.view('fixture')).toBeNull();

@@ -112,9 +112,12 @@ export class HealthShareService {
       where: { token_hash: tokenHash, revoked_at: null, expires_at: { gt: new Date() } },
       select: { pet_id: true, created_by: true, sections: true, period_from: true, period_to: true },
     });
-    if (!share || !validSections(share.sections)) return null;
+    if (!share || !Array.isArray(share.sections)) return null;
+    // Older clients could save repeated choices. Only normalize stored selections.
+    const sections = [...new Set(share.sections)];
+    if (!validSections(sections)) return null;
     return this.exportHtml(share.pet_id, share.created_by, {
-      sections: share.sections,
+      sections,
       periodFrom: share.period_from,
       periodTo: share.period_to,
     });
