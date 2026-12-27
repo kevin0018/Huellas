@@ -1,0 +1,106 @@
+.auth-pet-panel {
+  --auth-width: 33rem;
+  --auth-art: clamp(7.25rem, 37vw, 13rem);
+}
+.auth-pet-panel[data-compact] { --auth-width: 28rem; }
+.auth-pet-panel > .password-companion { display: contents; }
+
+/* The form sits directly on the solid page when the columns stack. */
+main.record-page.auth-pet-panel { background-image: none; }
+
+/* The illustration and heading share one compact strip above the fields on phones. */
+.auth-pet-panel .record-cover {
+  grid-area: 1 / 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  padding: 0;
+  background-color: color-mix(in srgb, var(--color-paper-3) var(--panel-opacity, 100%), transparent);
+}
+.auth-illustration,
+.auth-header,
+.auth-pet-panel .form-page__content {
+  width: min(calc(100% - 2 * var(--page-gutter)), var(--auth-width));
+  margin-inline: auto;
+  min-width: 0;
+}
+.auth-pet-panel .auth-illustration .login-pets {
+  grid-area: auto;
+  width: var(--auth-art);
+  margin: 0 0 0 auto;
+  background: transparent;
+}
+.auth-content { display: contents; }
+.auth-header {
+  grid-area: 1 / 1;
+  align-self: center;
+  z-index: 1;
+  padding-block: 1rem;
+  padding-inline-end: var(--auth-art);
+}
+.auth-header .record-title { font-size: clamp(1.55rem, 7vw, 2.4rem); }
+.auth-header .record-back { margin-bottom: .375rem; }
+
+.auth-pet-panel .form-page__content {
+  align-self: start;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  padding-block: 1.5rem 2rem;
+}
+.auth-pet-panel .form-stack {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+.auth-names { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+.auth-pet-panel .form-field { grid-template-columns: minmax(0, 1fr); gap: .375rem; }
+.auth-pet-panel .form-label { font-weight: 600; }
+.auth-pet-panel .form-control { min-height: 2.875rem; font-size: 1rem; }
+.auth-pet-panel textarea.form-control { min-height: 6rem; }
+.auth-pet-panel .form-submit { min-height: 3rem; }
+.auth-pet-panel .form-choice { min-height: 2.875rem; font-weight: 600; cursor: pointer; }
+.auth-pet-panel .form-choice:has(:checked) { background: var(--color-paper-3); }
+.auth-pet-panel .form-meta { row-gap: 0; }
+.auth-pet-panel .form-link { white-space: normal; text-decoration: underline; }
+.auth-pet-panel .form-page__content > .form-link { justify-self: center; font-size: var(--text-sm); }
+.auth-pet-panel .form-alert { padding: 0; border: 0; background: none; font-weight: 600; }
+
+@media (min-width: 32rem) {
+  .auth-names { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5); }
+}
+
+@media (min-width: 56rem) {
+  main.auth-pet-panel {
+    grid-template-columns: 44% minmax(0, 1fr);
+    grid-template-rows: auto;
+  }
+  .auth-pet-panel .record-cover { align-items: start; }
+  .auth-illustration {
+    position: sticky;
+    top: var(--nav-height);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    place-items: center;
+    width: 100%;
+    height: calc(100dvh - var(--nav-height));
+  }
+  /* Mirror the original scene so the companions watch the form on their right. */
+  .auth-pet-panel .auth-illustration .login-pets {
+    width: min(94%, 35rem, 95dvh);
+    margin: 0;
+    transform: scaleX(-1);
+  }
+  .auth-content {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    justify-items: center;
+    gap: clamp(1.25rem, 3dvh, 2rem);
+    padding: 2rem clamp(2.5rem, 5vw, 5rem);
+  }
+  .auth-header, .auth-pet-panel .form-page__content {
+    width: min(100%, var(--auth-width));
+    padding: 0;
+  }
+  .auth-header .record-title { font-size: clamp(2.25rem, 3.5vw, 2.8rem); }
+  .auth-header .record-back { margin-bottom: 1rem; }
+}

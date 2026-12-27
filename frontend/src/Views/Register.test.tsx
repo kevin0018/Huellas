@@ -43,6 +43,8 @@ describe('Register', () => {
   it('exposes persistent labels and suitable autocomplete values', () => {
     renderRegister();
 
+    expect(screen.getByRole('form', { name: 'Regístrate' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '¿Ya tienes cuenta? Inicia sesión' })).toHaveAttribute('href', '/login');
     expect(screen.getByRole('textbox', { name: 'Nombre' })).toHaveAttribute('autocomplete', 'given-name');
     expect(screen.getByRole('textbox', { name: 'Apellido' })).toHaveAttribute('autocomplete', 'family-name');
     expect(screen.getByRole('textbox', { name: 'Correo Electrónico' })).toHaveAttribute('autocomplete', 'email');

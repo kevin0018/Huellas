@@ -41,6 +41,6 @@ export class SocketIOService {
       return;
     }
 
-    this.io.emit('message-read', { messageId, userId });
+    this.io.to(`user:${userId}`).emit('message-read', { messageId, userId });
   }
 }

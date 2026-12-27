@@ -11,13 +11,21 @@ export class PrismaMessageRepository implements MessageRepository {
     return Message.fromDatabase(data);
   }
 
-  async findByConversationId(conversationId: number, limit: number = 50, offset: number = 0): Promise<Message[]> {
+  async findByConversationId(conversationId: number, limit = 50, offset = 0, recent = false, before?: Message): Promise<Message[]> {
+    const direction = recent ? 'desc' : 'asc';
     const data = await this.prisma.message.findMany({
-      where: { conversation_id: conversationId },
-      orderBy: { created_at: 'asc' }, // Changed to 'asc' for natural chat flow (oldest first, newest last)
+      where: {
+        conversation_id: conversationId,
+        OR: before ? [
+          { created_at: { lt: before.createdAt } },
+          { created_at: before.createdAt, id: { lt: before.id } },
+        ] : undefined,
+      },
+      orderBy: [{ created_at: direction }, { id: direction }],
       take: limit,
       skip: offset,
     });
+    if (recent) data.reverse();
     return data.map(m => Message.fromDatabase(m));
   }
 
@@ -52,44 +60,17 @@ export class PrismaMessageRepository implements MessageRepository {
     await this.prisma.message.delete({ where: { id } });
   }
 
-  async getUnreadCount(userId: number): Promise<number> {
-    // Get all conversations where the user is a participant
-    const userConversations = await this.prisma.conversation.findMany({
-      where: {
-        participants: {
-          some: { user_id: userId }
-        }
-      },
-      include: {
-        participants: {
-          where: { user_id: userId },
-          select: { last_read_at: true }
-        }
-      }
-    });
-
-    if (userConversations.length === 0) {
-      return 0;
-    }
-
-    let totalUnreadCount = 0;
-
-    // For each conversation, count messages sent after the user's last_read_at timestamp
-    for (const conversation of userConversations) {
-      const participant = conversation.participants[0];
-      const lastReadAt = participant?.last_read_at;
-
-      const unreadInConversation = await this.prisma.message.count({
-        where: {
-          conversation_id: conversation.id,
-          sender_id: { not: userId }, // Exclude messages sent by the user
-          created_at: lastReadAt ? { gt: lastReadAt } : undefined, // Messages after last read, or all if never read
-        }
-      });
-
-      totalUnreadCount += unreadInConversation;
-    }
-
-    return totalUnreadCount;
+  async getUnreadCounts(userId: number): Promise<Map<number, number>> {
+    // One aggregation for the signed-in participant, independent of the number of threads.
+    const rows = await this.prisma.$queryRaw<Array<{ conversation_id: number; unread: bigint }>>`
+      SELECT p.conversation_id, COUNT(*) AS unread
+      FROM ConversationParticipant p
+      INNER JOIN Message m ON m.conversation_id = p.conversation_id
+      WHERE p.user_id = ${userId} AND m.sender_id <> p.user_id
+        AND (p.last_read_at IS NULL OR m.created_at > p.last_read_at
+          OR (m.created_at = p.last_read_at AND m.id > p.last_read_message_id))
+      GROUP BY p.conversation_id
+    `;
+    return new Map(rows.map(row => [row.conversation_id, Number(row.unread)]));
   }
 }

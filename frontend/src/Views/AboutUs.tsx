@@ -1,3 +1,4 @@
+import { ReaderFace } from '../features/health/BookPortrait';
 import { useTranslation } from '../i18n/hooks/hook';
 import '../Styles/about.css';
 
@@ -8,80 +9,85 @@ const team = [
   { name: 'Fernanda Montalvan', image: 'galgo.png', role: 'developerFemale', github: 'https://github.com/FerMon98', linkedin: 'https://www.linkedin.com/in/fernandamontalvan/' },
 ] as const;
 
+/** The three readers from the individual health books gather around one book. */
+function FamilyBook() {
+  return (
+    <svg className="about-family" aria-hidden="true" focusable="false" viewBox="0 0 480 290" fill="none">
+      <ellipse cx="240" cy="266" rx="211" ry="12" fill="var(--color-ink)" opacity=".12" />
+      <g transform="translate(82 -10) scale(1.34)"><ReaderFace species="dog" /></g>
+      <g transform="translate(-19 25) scale(1.13) rotate(13 120 90)"><ReaderFace species="cat" /></g>
+      <g transform="translate(258 42) scale(.93) rotate(-5 120 90)"><ReaderFace species="ferret" /></g>
+      <path d="M46 154Q139 124 240 162Q340 124 434 154L416 240 240 266 64 240Z" fill="var(--art-gold)" />
+      <path d="M57 150Q145 116 240 160Q327 118 423 150L410 237 240 267 70 237Z" fill="var(--art-paper)" />
+      <path d="M65 150Q147 126 237 160M246 160Q330 126 414 150" stroke="var(--art-gold)" strokeWidth="2" />
+      <path d="M240 169Q154 132 45 159q-8 2-6 10l18 82q2 8 11 6 90-15 172 15" fill="var(--art-book-dark)" />
+      <path d="M240 169Q326 132 435 159q8 2 6 10l-18 82q-2 8-11 6-90-15-172 15" fill="var(--art-book)" />
+      <path d="M240 170v101" stroke="var(--art-ink)" strokeWidth="5" />
+      <path d="M121 148q4 35 1 54l14-10 14 9q2-26-2-53Z" fill="var(--art-ribbon)" />
+      <path d="M321 201h36m-18-18v36" stroke="var(--art-paper)" strokeWidth="13" strokeLinecap="round" />
+      <g transform="rotate(-15 45 190)">
+        <ellipse cx="45" cy="190" rx="21" ry="18" fill="var(--art-cat)" />
+        <path d="M39 207v-8m12 8v-8" stroke="var(--art-cat-stripes)" strokeWidth="3" strokeLinecap="round" />
+      </g>
+      <g transform="rotate(15 435 190)">
+        <ellipse cx="435" cy="190" rx="19" ry="16" fill="var(--art-ferret)" />
+        <path d="M430 205v-7m10 7v-7" stroke="var(--art-ferret-mask)" strokeWidth="3" strokeLinecap="round" />
+      </g>
+    </svg>
+  );
+}
+
 export default function AboutUs() {
   const { translate } = useTranslation();
-
   return (
-    <>
-      <main className="public-page about-page">
+    <main className="public-page about-page">
+      <header className="about-story patterned-cover">
         <div className="public-shell">
-          <header className="about-cover">
-            <div className="about-cover__words">
-              <p className="public-eyebrow">{translate('aboutUs')}</p>
-              <h1 className="public-title">{translate('aboutTitle')}</h1>
-              <p className="about-cover__belief">{translate('aboutBelief')}</p>
-            </div>
-            <div className="about-cover__drawing" aria-hidden="true">
-              <svg className="about-cover__orbit" viewBox="0 0 360 360" fill="none" focusable="false">
-                <path d="M305 78C258 9 111 13 49 98C-7 176 28 303 133 333C245 365 341 283 337 181C335 129 321 104 294 76" />
-                <path d="m289 62 5 14 15-4M44 53l-6-14M25 68l-15-3M320 306l13 8" />
-              </svg>
-              <img src="/media/AboutUs/allPets.png" alt="" className="public-illustration" width="324" height="290" />
-            </div>
-          </header>
-
-          <section className="about-mission" aria-labelledby="mission-title">
-            <div className="about-mission__heading">
-              <h2 className="public-heading" id="mission-title">{translate('ourMission')}</h2>
-              <img src="/media/AboutUs/SkateDog.png" alt="" className="public-illustration" width="483" height="421" loading="lazy" />
-            </div>
-            <p className="public-intro">{translate('ourMissionText')}</p>
-          </section>
+          <div className="about-story__copy">
+            <p className="public-eyebrow">{translate('aboutUs')}</p>
+            <h1 className="public-title">{translate('aboutTitle')}{' '}<span>{translate('aboutTitleEnd')}</span></h1>
+            <p className="public-intro">{translate('aboutOrigin')}</p>
+          </div>
+          <FamilyBook />
         </div>
+      </header>
 
-        <section className="about-vision" aria-labelledby="vision-title">
-          <div className="public-shell about-vision__inner">
-            <h2 id="vision-title">{translate('ourVision')}</h2>
-            <p className="about-vision__statement">{translate('aboutVisionStatement')}</p>
-            <svg className="about-vision__flourish" viewBox="0 0 240 24" fill="none" aria-hidden="true" focusable="false">
-              <path d="M3 16C65 3 165 3 236 12M59 21C111 14 151 14 186 18" />
-            </svg>
-            <p className="about-vision__text">{translate('ourVisionText')}</p>
-          </div>
+      <div className="public-shell about-service">
+        <section aria-labelledby="about-records">
+          <h2 id="about-records">{translate('aboutRecordsTitle')}</h2>
+          <p>{translate('aboutRecordsText')}</p>
         </section>
+        <section aria-labelledby="about-community">
+          <h2 id="about-community">{translate('aboutCommunityTitle')}</h2>
+          <p>{translate('aboutCommunityText')}</p>
+        </section>
+      </div>
 
-        <section className="public-shell about-team" aria-labelledby="team-title">
-          <div className="about-team__intro">
-            <h2 className="public-heading" id="team-title">{translate('meetTheTeam')}</h2>
-            <p>{translate('meetTheTeamText')}</p>
-          </div>
-          <ul className="about-team__portraits">
+      <section className="about-team" aria-labelledby="team-title">
+        <div className="public-shell">
+          <h2 id="team-title" className="public-heading">{translate('meetTheTeam')}</h2>
+          <p>{translate('meetTheTeamText')}</p>
+          <ul>
             {team.map(member => (
               <li key={member.name}>
-                <div className="about-team__portrait">
-                  <img src={`/media/AboutUs/${member.image}`} alt="" className="public-illustration" width="200" height="200" loading="lazy" />
-                </div>
-                <h3>{member.name}</h3>
-                <p>{translate(member.role)}</p>
-                <div className="mt-3 flex flex-wrap justify-center gap-x-4">
-                  {(['GitHub', 'LinkedIn'] as const).map(platform => (
-                    <a
-                      key={platform}
-                      href={platform === 'GitHub' ? member.github : member.linkedin}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-[var(--color-accent)] underline decoration-[var(--color-rule-strong)] underline-offset-4 hover:decoration-current"
-                    >
-                      {platform}<span className="sr-only"> · {member.name}</span><span aria-hidden="true">↗</span>
-                    </a>
-                  ))}
+                <img src={`/media/AboutUs/${member.image}`} alt="" width="116" height="116" loading="lazy" />
+                <div>
+                  <h3>{member.name}</h3>
+                  <p>{translate(member.role)}</p>
+                  <div className="about-links">
+                    {(['GitHub', 'LinkedIn'] as const).map(platform => (
+                      <a key={platform} href={platform === 'GitHub' ? member.github : member.linkedin}
+                        target="_blank" rel="noopener noreferrer">
+                        {platform}<span className="sr-only"> · {member.name}</span>
+                      </a>
+                    ))}
+                  </div>
                 </div>
               </li>
             ))}
           </ul>
-          <p className="about-team__closing">{translate('meetTheTeamText2')}</p>
-        </section>
-      </main>
-    </>
+        </div>
+      </section>
+    </main>
   );
 }

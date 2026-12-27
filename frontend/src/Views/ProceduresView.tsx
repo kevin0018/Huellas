@@ -1,19 +1,16 @@
-import { PetBookNavigation } from '../Components/pet/PetBookNavigation';
+import { usePetRecord } from '../features/pets/usePetRecord';
+import '../Styles/prevention.css';
 import { messageFromError, translateMessage, type LocalizedMessage } from '../i18n/message';
 import type { TranslationKey } from '../i18n/dictionary';
 import { useTranslation } from '../i18n/hooks/hook';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { ArrowLeftIcon } from '../Components/GoBackButton';
 import ProcedureCard from '../Components/ProcedureCard';
 import ProcedureModal from '../Components/ProceduresModal';
-import { getPetImageUrl } from '../Components/pet/petImage';
 import { applicationServices } from '../composition/applicationServices.js';
-import type { Pet } from '../modules/pet/domain/Pet.js';
 import type { PetProcedure } from '../modules/pet/domain/PetProcedure.js';
 import { AsyncContent } from '../shared/ui/AsyncContent.js';
 
-const { checkups: checkupRepository, pets: petRepository } = applicationServices;
+const { checkups: checkupRepository } = applicationServices;
 
 const dateValue = (value?: string | null) => value ? new Date(value).getTime() : null;
 type ProcedureFilter = PetProcedure['status'] | 'ALL';
@@ -42,50 +39,32 @@ const filterDetails: Record<ProcedureFilter, { description: TranslationKey; labe
 };
 
 const filterOrder: ProcedureFilter[] = ['MISSING', 'UPCOMING', 'DONE', 'ALL'];
-const filterSymbol: Record<ProcedureFilter, string> = {
-  ALL: '≡',
-  DONE: '✓',
-  MISSING: '!',
-  UPCOMING: '◷',
-};
 
 function ProceduresView() {
   const { translate } = useTranslation();
-  const petId = Number(useParams<{ petId: string }>().petId);
-  const [pet, setPet] = useState<Pet | null>(null);
+  const { pet: { id: petId }, loadPlan, invalidate } = usePetRecord();
   const [procedures, setProcedures] = useState<PetProcedure[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<LocalizedMessage | null>('');
   const [activeFilter, setActiveFilter] = useState<ProcedureFilter>('MISSING');
-  const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingProcedure, setEditingProcedure] = useState<PetProcedure | null>(null);
 
   const loadData = useCallback(async () => {
-    if (!Number.isInteger(petId) || petId <= 0) {
-      setError({ translationKey: 'invalidPetId' });
-      setLoading(false);
-      return;
-    }
-
     try {
       setLoading(true);
-      const [procedureData, currentPet] = await Promise.all([
-        petRepository.getPetProcedures(petId),
-        petRepository.getPetById(petId),
-      ]);
+      const procedureData = await loadPlan();
       setProcedures(procedureData);
       setActiveFilter((current) => {
         if (current === 'ALL' || procedureData.some(({ status }) => status === current)) return current;
         return filterOrder.find((filter) => filter !== 'ALL' && procedureData.some(({ status }) => status === filter)) ?? 'ALL';
       });
-      setPet(currentPet);
       setError('');
     } catch (caught) {
       setError(messageFromError(caught, 'loadPlanError'));
     } finally {
       setLoading(false);
     }
-  }, [petId]);
+  }, [loadPlan]);
 
   useEffect(() => { void loadData(); }, [loadData]);
 
@@ -110,16 +89,6 @@ function ProceduresView() {
   const activeProcedures = proceduresByFilter[activeFilter];
   const activeDetails = filterDetails[activeFilter];
 
-  const handleOpenEditModal = (procedure: PetProcedure) => {
-    setEditingProcedure(procedure);
-    setIsModalOpen(true);
-  };
-
-  const handleCloseModal = () => {
-    setIsModalOpen(false);
-    setEditingProcedure(null);
-  };
-
   const onModalSubmit = async (
     procedureId: number,
     checkupId?: number,
@@ -131,99 +100,64 @@ function ProceduresView() {
     } else {
       await checkupRepository.create(petId, { procedureId, notes: checkupNotes, date: checkupDate });
     }
+    invalidate();
     await loadData();
   };
 
   return (
-    <>
-      <main className="care-page">
-        <div className="care-shell">
-          <header className="care-hero care-hero--pet">
-            <div className="care-hero__copy">
-              <nav aria-label={translate('breadcrumbs')}>
-                <Link className="care-hero__back" to="/user-home">
-                  <ArrowLeftIcon className="size-4" />{translate('yourPets')}
-                </Link>
-              </nav>
-              <h1 className="care-hero__title">{pet ? translate('preventionForPet', { pet: pet.name }) : translate('prevention')}
-              </h1>
-              <p className="care-hero__description">
-                {translate('planDescription')}
-              </p>
-            </div>
-            {pet && (
-              <span aria-hidden="true" className="care-hero__portrait">
-                <img alt="" className="size-full object-cover" height="128" src={getPetImageUrl(pet)} width="128" />
-              </span>
-            )}
-          </header>
-          {pet && <PetBookNavigation petId={pet.id} />}
-
-          <AsyncContent
-            empty={procedures.length === 0}
-            emptyDescription={translate('noPlanDescription')}
-            emptyTitle={translate('noPlan')}
-            error={translateMessage(error, translate)}
-            loading={loading}
-            loadingLabel={translate('loadingPlan')}
-            onRetry={loadData}
-          >
-            <div className="care-plan">
-              <div className="care-plan__overview">
-                <nav aria-label={translate('filterPlan')} className="care-plan__filters">
-                  {filterOrder.map((filter) => {
-                    const count = proceduresByFilter[filter].length;
-                    const selected = activeFilter === filter;
-                    return <button
-                      aria-label={`${translate(filterDetails[filter].label)}: ${count}`}
-                      aria-pressed={selected}
-                      aria-controls="filtered-plan"
-                      className="care-plan-filter"
-                      data-status={filter}
-                      disabled={count === 0}
-                      key={filter}
-                      onClick={() => setActiveFilter(filter)}
-                      type="button"
-                    >
-                      <span aria-hidden="true" className="care-plan-filter__icon">{filterSymbol[filter]}</span>
-                      <span className="care-plan-filter__count">{count}</span>
-                      <span className="care-plan-filter__label">{translate(filterDetails[filter].label)}</span>
-                    </button>;
-                  })}
-                </nav>
-                <p className="care-plan__note">
-                  {translate('planDateDisclaimer')}
-                </p>
-              </div>
-
-              <section aria-labelledby="filtered-plan-title" className="min-w-0" id="filtered-plan">
-                <div className="care-section-heading care-plan__heading">
-                  <div className="min-w-0">
-                    <h2 className="care-section-title" id="filtered-plan-title">{translate(activeDetails.title)}</h2>
-                    <p className="care-section-description">{translate(activeDetails.description)}</p>
-                  </div>
-                  <p aria-live="polite" className="text-sm font-bold tabular-nums text-[var(--color-ink-soft)]">
-                    {translate(activeProcedures.length === 1 ? 'resultCountOne' : 'resultCountMany', { count: activeProcedures.length })}
-                  </p>
-                </div>
-                {activeProcedures.length > 0
-                  ? <div className="care-plan__entries">{activeProcedures.map((procedure, index) => <ProcedureCard compact={procedure.status === 'DONE'} emphasis={procedure.status === 'MISSING' && index === 0} key={procedure.id} onEdit={handleOpenEditModal} procedure={procedure} />)}</div>
-                  : <p className="border-b border-[var(--color-rule)] py-6 text-sm text-[var(--color-muted)]" role="status">{translate('noCareInStatus')}</p>}
-              </section>
-            </div>
-          </AsyncContent>
-        </div>
-
-        {isModalOpen && editingProcedure && (
-          <ProcedureModal
-            isOpen={isModalOpen}
-            onClose={handleCloseModal}
-            onModalSubmit={onModalSubmit}
-            procedure={editingProcedure}
-          />
-        )}
-      </main>
-    </>
+    <div className="record-content prevention">
+      <h2>{translate('prevention')}</h2>
+      <AsyncContent
+        empty={procedures.length === 0}
+        emptyDescription={translate('noPlanDescription')}
+        emptyTitle={translate('noPlan')}
+        error={translateMessage(error, translate)}
+        loading={loading}
+        loadingLabel={translate('loadingPlan')}
+        onRetry={loadData}
+      >
+        <nav aria-label={translate('filterPlan')} className="plan-filters">
+          {filterOrder.map(filter => {
+            const count = proceduresByFilter[filter].length;
+            const label = translate(filterDetails[filter].label);
+            return (
+              <button
+                aria-label={`${label}: ${count}`}
+                aria-pressed={activeFilter === filter}
+                aria-controls="filtered-plan"
+                disabled={!count}
+                key={filter}
+                onClick={() => setActiveFilter(filter)}
+                type="button"
+              >
+                {label} <span>{count}</span>
+              </button>
+            );
+          })}
+        </nav>
+        <section aria-labelledby="filtered-plan-title" id="filtered-plan">
+          <div className="plan-heading">
+            <h3 id="filtered-plan-title">{translate(activeDetails.title)}</h3>
+            <p aria-live="polite">
+              {translate(activeProcedures.length === 1 ? 'resultCountOne' : 'resultCountMany', { count: activeProcedures.length })}
+            </p>
+          </div>
+          <p className="sr-only">{translate(activeDetails.description)}</p>
+          {activeProcedures.map(procedure => (
+            <ProcedureCard key={procedure.id} onEdit={setEditingProcedure} procedure={procedure} />
+          ))}
+        </section>
+        <p className="plan-notice">{translate('planDateDisclaimer')}</p>
+      </AsyncContent>
+      {editingProcedure && (
+        <ProcedureModal
+          isOpen
+          onClose={() => setEditingProcedure(null)}
+          onModalSubmit={onModalSubmit}
+          procedure={editingProcedure}
+        />
+      )}
+    </div>
   );
 }
 

@@ -15,7 +15,7 @@ export interface ChatRepository {
   
   // Message management
   sendMessage(data: SendMessageData): Promise<Message>;
-  getMessages(conversationId: number): Promise<Message[]>;
+  getMessages(conversationId: number, before?: number): Promise<Message[]>;
   markMessageAsRead(messageId: number): Promise<void>;
   
   // Utility

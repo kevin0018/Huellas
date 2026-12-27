@@ -25,17 +25,15 @@ export interface ChatControllerDependencies {
 export class ChatController {
   constructor(private readonly dependencies: ChatControllerDependencies) {}
 
-  private async canAccessConversation(conversationId: number, userId: number): Promise<boolean> {
-    const conversation = await this.dependencies.conversationRepository.findById(conversationId);
-    return conversation?.isParticipant(userId) ?? false;
-  }
-
   // GET /conversations - List user conversations
 
   async getConversations(req: AuthenticatedRequest, res: Response): Promise<void> {
     try {
       const userId = req.user.userId;
-      const conversations = await this.dependencies.getConversations.handle({ userId });
+      const [conversations, counts] = await Promise.all([
+        this.dependencies.getConversations.handle({ userId }),
+        this.dependencies.getUnreadCount.byConversation(userId),
+      ]);
       
       // Transform entities to DTOs using getters
       const conversationDTOs = conversations.map(conv => ({
@@ -48,7 +46,7 @@ export class ChatController {
         participantIds: conv.participantIds,
         participants: conv.participants,
         isArchived: conv.status === 'ARCHIVED',
-        unreadCount: 0 // TODO: Implement unread count
+        unreadCount: counts.get(conv.id) ?? 0
       }));
       
       res.json({ success: true, data: conversationDTOs });
@@ -85,7 +83,7 @@ export class ChatController {
         participantIds: conversation.participantIds,
         participants: conversation.participants,
         isArchived: conversation.status === 'ARCHIVED',
-        unreadCount: 0
+        unreadCount: (await this.dependencies.getUnreadCount.byConversation(createdBy)).get(conversation.id) ?? 0
       };
       
       res.status(201).json({ success: true, data: conversationDTO });
@@ -99,11 +97,22 @@ export class ChatController {
   async getMessages(req: AuthenticatedRequest, res: Response): Promise<void> {
     try {
       const conversationId = Number(req.params.id);
-      if (!Number.isInteger(conversationId) || !await this.canAccessConversation(conversationId, req.user.userId)) {
+      const userId = req.user.userId;
+      const conversation = Number.isSafeInteger(conversationId)
+        ? await this.dependencies.conversationRepository.findById(conversationId)
+        : null;
+      if (!conversation?.isParticipant(userId)) {
         res.status(404).json({ success: false, message: 'Conversation not found' });
         return;
       }
-      const messages = await this.dependencies.getMessages.handle({ conversationId, userId: req.user.userId });
+      const beforeId = req.query.before === undefined ? undefined : Number(req.query.before);
+      if (beforeId !== undefined && (!Number.isSafeInteger(beforeId) || beforeId <= 0)) {
+        res.status(400).json({ success: false, message: 'Invalid message cursor' });
+        return;
+      }
+      const messages = await this.dependencies.getMessages.handle({
+        conversationId, userId, recent: req.query.latest === '1', beforeId,
+      });
       
       // Transform entities to DTOs using getters
       const messageDTOs = messages.map(msg => ({
@@ -115,11 +124,15 @@ export class ChatController {
         createdAt: msg.createdAt,
         updatedAt: msg.updatedAt,
         editedAt: msg.editedAt,
-        isRead: false // TODO: Implement proper read status
+        isRead: conversation.hasRead(userId, msg)
       }));
       
       res.json({ success: true, data: messageDTOs });
-    } catch {
+    } catch (error) {
+      if (error instanceof Error && error.message === 'Invalid message cursor') {
+        res.status(400).json({ success: false, message: error.message });
+        return;
+      }
       res.status(500).json({ success: false, message: 'Error al obtener mensajes' });
     }
   }
@@ -177,6 +190,7 @@ export class ChatController {
       const userId = req.user.userId;
       
       await this.dependencies.markAsRead.handle({ messageId, userId });
+      SocketIOService.getInstance().emitMessageRead(messageId, userId);
       res.json({ success: true, message: 'Message marked as read' });
     } catch {
       res.status(404).json({ success: false, message: 'Message not found' });

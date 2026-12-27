@@ -39,6 +39,7 @@
   --color-neutral-soft: oklch(93% 0.012 326);
   --color-neutral-ink: oklch(34% 0.025 326);
   --color-error: oklch(45% 0.16 25);
+  --color-error-text: var(--color-error);
   --color-error-hover: oklch(39% 0.15 25);
   --color-error-soft: oklch(94% 0.035 25);
   --color-error-ink: oklch(97% 0.018 82);
@@ -47,6 +48,13 @@
 
 
   --art-ink: #38362d;
+  --art-white: #fffdf3;
+  --art-cat: #e6a84b;
+  --art-cat-stripes: #b76233;
+  --art-dog: #cf734b;
+  --art-dog-spots: #814635;
+  --art-ferret: #9d7966;
+  --art-ferret-mask: #65493f;
   --art-apricot: #edaa65;
   --art-paper: #fff3d9;
   --art-ribbon: #ecab90;
@@ -143,10 +151,41 @@
   --color-neutral-soft: oklch(29% 0.025 326);
   --color-neutral-ink: oklch(88% 0.018 82);
   --color-error: oklch(76% 0.12 25);
+  --color-error-text: var(--color-error-hover);
   --color-error-hover: oklch(82% 0.1 25);
   --color-error-soft: oklch(25% 0.055 25);
   --color-error-ink: oklch(19% 0.045 326);
   --color-success-ink: oklch(19% 0.045 326);
+}
+
+/* Panels let the page print through. Full-width sheets and dialogs carry
+   their own print so a form underneath a dialog can never show through. */
+:root {
+  --panel-surface: var(--color-surface-raised);
+  --panel-paper: var(--color-paper);
+  --print-wash: var(--color-surface);
+  --dialog-wash: var(--color-surface);
+}
+@supports (color: color-mix(in srgb, white, transparent)) {
+  :root {
+    --panel-opacity: 72%;
+    --print-opacity: 83%;
+    --panel-surface: color-mix(in srgb, var(--color-surface-raised) var(--panel-opacity), transparent);
+    --panel-paper: color-mix(in srgb, var(--color-paper) var(--panel-opacity), transparent);
+    --print-wash: color-mix(in srgb, var(--color-surface) var(--print-opacity), transparent);
+    --dialog-wash: color-mix(in srgb, var(--color-surface) 92%, transparent);
+  }
+  :root.dark {
+    --panel-opacity: 76%;
+    --print-opacity: 90%;
+  }
+  @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+    :root, :root.dark {
+      --panel-opacity: 100%;
+      --print-opacity: 100%;
+      --dialog-wash: var(--color-surface);
+    }
+  }
 }
 
 .font-caprasimo { font-family: var(--font-display); }

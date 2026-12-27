@@ -45,6 +45,27 @@ describe('Login', () => {
     await expectNoCriticalAccessibilityViolations(container);
   });
 
+  it('keeps the illustration decorative and reacts to keyboard focus without submitting', async () => {
+    const user = userEvent.setup();
+    const { container } = renderLogin();
+    const scene = container.querySelector('canvas.login-pets');
+    expect(scene).toHaveAttribute('aria-hidden', 'true');
+    expect(scene).toHaveAttribute('data-pose', 'idle');
+    screen.getByRole('button', { name: 'Cambiar idioma' }).focus();
+    await user.tab();
+    expect(screen.getByLabelText('Correo Electrónico')).toHaveFocus();
+    expect(scene).toHaveAttribute('data-pose', 'attentive');
+    await user.tab();
+    expect(scene).toHaveAttribute('data-pose', 'hiding');
+    await user.tab();
+    await user.keyboard(' ');
+    expect(screen.getByLabelText('Contraseña')).toHaveAttribute('type', 'text');
+    expect(scene).toHaveAttribute('data-pose', 'watching');
+    expect(authActions.login).not.toHaveBeenCalled();
+    expect(screen.getByRole('link', { name: '¿Has olvidado tu contraseña?' })).toHaveAttribute('href', '/reset-password');
+    expect(screen.getByRole('link', { name: 'Regístrate' })).toHaveAttribute('href', '/register');
+  });
+
   it('announces an authentication error and associates it with both controls', async () => {
     const user = userEvent.setup();
     vi.mocked(authActions.login).mockRejectedValue(new Error('Unauthorized'));

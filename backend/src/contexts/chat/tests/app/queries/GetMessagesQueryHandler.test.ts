@@ -174,3 +174,22 @@ describe('GetMessagesQueryHandler', () => {
     });
   });
 });
+
+it('pages backwards by creation time and id without returning messages from another conversation', async () => {
+  const conversations = new MemoryConversationRepository();
+  const messages = new MemoryMessageRepository(conversations);
+  const handler = new GetMessagesQueryHandler(messages, conversations);
+  const first = await conversations.create(Conversation.create('A', 1, [1, 2]));
+  const second = await conversations.create(Conversation.create('B', 2, [2, 3]));
+  for (let id = 1; id <= 66; id++) {
+    await messages.save(Message.fromDatabase({
+      id, sender_id: 2, conversation_id: id === 66 ? second.id : first.id, created_at: new Date(500),
+    }));
+  }
+  const input = { conversationId: first.id, userId: 1, recent: true };
+  const page = await handler.handle(input);
+  expect(page.map(message => message.id)).toEqual(Array.from({ length: 50 }, (_, index) => index + 16));
+  const older = await handler.handle({ ...input, beforeId: page[0].id });
+  expect(older.map(message => message.id)).toEqual(Array.from({ length: 15 }, (_, index) => index + 1));
+  await expect(handler.handle({ ...input, beforeId: 66 })).rejects.toThrow('Invalid message cursor');
+});

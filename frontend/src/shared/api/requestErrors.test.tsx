@@ -55,7 +55,7 @@ it('translates reminder HTTP fallbacks end to end and retries only when requeste
   fetchMock.mockImplementation(async (url: string) => new Response(String(url).endsWith('/reminders')
     ? JSON.stringify({ preferences: { enabled: true, leadDays: 7 }, reminders: [] }) : '[]'));
   fireEvent.click(screen.getByRole('button', { name: 'Torna-ho a provar' }));
-  await screen.findByText('Tot al dia per ara');
+  await screen.findByText(/No hi ha accions pendents/);
   expect(fetchMock).toHaveBeenCalledTimes(calls + 2);
 });
 

@@ -26,36 +26,26 @@ export function Dialog({
 }: DialogProps) {
   const { translate } = useTranslation();
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const returnFocusRef = useRef<HTMLElement | null>(null);
   const titleId = useId();
   const descriptionId = useId();
 
   useEffect(() => {
     const dialog = dialogRef.current;
-    if (!dialog) return;
+    if (!dialog || !isOpen) return;
+    const opener = document.activeElement;
+    dialog.showModal();
+    dialog.scrollTop = 0;
+    const firstControl = initialFocusRef?.current
+      ?? dialog.querySelector<HTMLElement>('[data-dialog-initial-focus]:not(:disabled)')
+      ?? dialog.querySelector<HTMLElement>('input:enabled:not([type="hidden"]), select:enabled, textarea:enabled')
+      ?? dialog.querySelector<HTMLElement>('.dialog__close');
+    firstControl?.focus();
 
-    if (isOpen && !dialog.open) {
-      returnFocusRef.current = document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null;
-      dialog.showModal();
-      queueMicrotask(() => {
-        const firstControl = initialFocusRef?.current
-          ?? dialog.querySelector<HTMLElement>('[data-dialog-initial-focus], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]):not(.dialog__close)');
-        firstControl?.focus();
-      });
-      return;
-    }
-
-    if (!isOpen && dialog.open) {
-      dialog.close();
-      returnFocusRef.current?.focus();
-    }
+    return () => {
+      if (dialog.open) dialog.close();
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
+    };
   }, [initialFocusRef, isOpen]);
-
-  useEffect(() => () => {
-    returnFocusRef.current?.focus();
-  }, []);
 
   const requestClose = () => {
     if (!preventClose) onClose();
@@ -72,6 +62,13 @@ export function Dialog({
         event.preventDefault();
         requestClose();
       }}
+      onSubmit={(event) => {
+        const dialog = event.currentTarget;
+        // Let the form render its validation feedback before moving focus.
+        queueMicrotask(() => {
+          if (dialog.open) dialog.querySelector<HTMLElement>('[aria-invalid="true"]:enabled')?.focus();
+        });
+      }}
       onClick={(event) => {
         if (event.target !== event.currentTarget) return;
         const bounds = event.currentTarget.getBoundingClientRect();
@@ -85,10 +82,7 @@ export function Dialog({
     >
       <div className="dialog__surface">
         <header className="dialog__header">
-          <div className="dialog__heading">
-            <h2 className="dialog__title" id={titleId}>{title}</h2>
-            {description && <p className="dialog__description" id={descriptionId}>{description}</p>}
-          </div>
+          <h2 className="dialog__title" id={titleId}>{title}</h2>
           <button
             aria-label={closeLabel ?? translate('close')}
             className="dialog__close"
@@ -100,6 +94,7 @@ export function Dialog({
               <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeLinecap="round" strokeWidth="2" />
             </svg>
           </button>
+          {description && <p className="dialog__description" id={descriptionId}>{description}</p>}
         </header>
         <div className="dialog__body">{children}</div>
       </div>

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { backgroundAlpha } from './surfaces';
 
 test('the care notebook supports keyboard navigation and keeps the chosen page across languages', async ({ page }) => {
   await page.goto('/');
@@ -24,6 +25,16 @@ for (const width of [320, 1440]) {
       const email = page.getByLabel('Correo Electrónico', { exact: true });
       const password = page.locator('input[name="password"]');
       const toggle = page.locator('.password-input__toggle');
+      const panel = page.locator('.auth-pet-panel');
+      const checkSurfaces = async () => {
+        await expect(panel).toHaveCSS('background-image', 'none');
+        await expect(panel.locator('.auth-content')).toHaveCSS('opacity', '1');
+        expect(await backgroundAlpha(panel)).toBe(255);
+        const cover = await backgroundAlpha(panel.locator('.record-cover'));
+        expect(cover).toBeGreaterThan(0);
+        expect(cover).toBeLessThan(255);
+      };
+      await checkSurfaces();
       await expect(scene).toHaveAttribute('aria-hidden', 'true');
       await expect(scene).toHaveAttribute('data-pose', 'idle');
       const first = await pixels();
@@ -65,6 +76,7 @@ for (const width of [320, 1440]) {
       await page.evaluate(() => localStorage.setItem('theme', 'dark'));
       await page.reload();
       await expect(page.locator('html')).toHaveClass(/dark/);
+      await checkSurfaces();
       // Check the actual icon contrast, including any theme transition in progress.
       await expect.poll(() => page.locator('.password-input__toggle').evaluate(element => {
         const context = document.createElement('canvas').getContext('2d')!;
@@ -82,12 +94,12 @@ for (const width of [320, 1440]) {
         return (Math.max(ink, paper) + 0.05) / (Math.min(ink, paper) + 0.05);
       })).toBeGreaterThanOrEqual(3);
       const form = page.locator('.auth-pet-panel form');
-      const panelBounds = (await page.locator('.auth-pet-panel').boundingBox())!;
+      const panelBounds = (await panel.boundingBox())!;
       const formBounds = (await form.boundingBox())!;
       const bounds = (await scene.boundingBox())!;
       expect(bounds.x).toBeGreaterThanOrEqual(panelBounds.x);
       expect(bounds.x + bounds.width).toBeLessThanOrEqual(panelBounds.x + panelBounds.width);
-      if (width >= 896) expect(bounds.x).toBeGreaterThan(formBounds.x + formBounds.width);
+      if (width >= 896) expect(bounds.x + bounds.width).toBeLessThan(formBounds.x);
       else expect(bounds.y + bounds.height).toBeLessThan(formBounds.y);
       expect(bounds.x + bounds.width).toBeLessThanOrEqual(width);
     });

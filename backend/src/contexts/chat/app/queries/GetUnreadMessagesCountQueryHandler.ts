@@ -4,7 +4,12 @@ import { MessageRepository } from '../../domain/repositories/MessageRepository.j
 export class GetUnreadMessagesCountQueryHandler {
   constructor(private readonly messageRepository: MessageRepository) {}
 
+  byConversation(userId: number) {
+    return this.messageRepository.getUnreadCounts(userId);
+  }
+
   async handle(query: GetUnreadMessagesCountQuery): Promise<number> {
-    return await this.messageRepository.getUnreadCount(query.userId);
+    const counts = await this.byConversation(query.userId);
+    return Array.from(counts.values()).reduce((sum, count) => sum + count, 0);
   }
 }

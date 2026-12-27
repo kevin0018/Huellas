@@ -5,13 +5,14 @@ import CareIcon from '../../shared/ui/CareIcon';
 export function PetBookNavigation({ petId }: { petId: number }) {
   const { translate } = useTranslation();
   const pages = [
-    { path: `/pets/${petId}`, label: 'petProfile', icon: 'paw' },
-    { path: `/pets/${petId}/health`, label: 'openHealthBook', icon: 'book' },
-    { path: `/procedures-view/${petId}`, label: 'viewProcedures', icon: 'calendar' },
+    { path: `/pets/${petId}`, label: 'bookProfileNav', icon: 'paw' },
+    { path: `/pets/${petId}/health`, label: 'bookHistoryNav', icon: 'book' },
+    { path: `/procedures-view/${petId}`, label: 'bookPlanNav', icon: 'calendar' },
   ] as const;
-  return <nav className="pet-book-nav" aria-label={translate('healthBookTitle')}>
+  return <nav className="record-nav" aria-label={translate('healthBookTitle')}>
     {pages.map(page => <NavLink key={page.path} to={page.path} end>
-      <CareIcon name={page.icon}/>{translate(page.label)}
+      <CareIcon name={page.icon}/>
+      {translate(page.label)}
     </NavLink>)}
   </nav>;
 }

@@ -9,29 +9,32 @@ import { expectNoCriticalAccessibilityViolations } from '../test/accessibility';
 
 afterEach(() => { cleanup(); localStorage.clear(); });
 
-it('switches the manifesto and team roles in place while preserving names', () => {
+it('localizes the purpose of Huellas and preserves the team and its profile links', () => {
   render(<TestLanguageProvider><AboutUs /></TestLanguageProvider>);
   const heading = screen.getByRole('heading', { level: 1 });
-  expect(screen.getByText('Son familia. Y por ahí empieza todo.')).toBeInTheDocument();
+  expect(screen.getByText(/Creamos Huellas porque/)).toBeInTheDocument();
   expect(screen.getByText('Desarrollador Full-Stack')).toBeInTheDocument();
   switchLanguage('English');
   expect(heading).toHaveTextContent('More time together. Better care.');
-  expect(screen.getByText('They’re family. That’s where it all begins.')).toBeInTheDocument();
-  expect(screen.getByText('A better life, by your side.')).toBeInTheDocument();
-  expect(screen.getByRole('region', { name: 'Our Mission' })).toHaveTextContent('We know your pets are family.');
+  expect(screen.getByRole('region', { name: 'A health book for each pet' })).toHaveTextContent('when the link expires');
+  expect(screen.getByRole('region', { name: 'Help from neighbours' })).toHaveTextContent('volunteer posts');
   expect(screen.getAllByText('Full-Stack Developer')).toHaveLength(4);
   switchLanguage('Català');
   expect(heading).toHaveTextContent('Més temps junts. Més cura.');
-  expect(screen.getByText('Són família. I tot comença aquí.')).toBeInTheDocument();
-  expect(screen.getByText('Una vida millor, al teu costat.')).toBeInTheDocument();
-  expect(screen.getByRole('region', { name: 'La Nostra Visió' })).toHaveTextContent('Somiem amb un futur');
+  expect(screen.getByRole('region', { name: 'Una cartilla per animal' })).toHaveTextContent('quan caduca');
+  expect(screen.getByRole('region', { name: 'Ajuda entre veïns' })).toHaveTextContent('tauler de voluntariat');
   expect(screen.getByText('Desenvolupador Full-Stack')).toBeInTheDocument();
   expect(screen.getAllByText('Desenvolupadora Full-Stack')).toHaveLength(3);
   switchLanguage('Español');
   expect(heading).toHaveTextContent('Más tiempo juntos. Más cuidado.');
-  expect(screen.getByText('Una vida mejor, a tu lado.')).toBeInTheDocument();
+  expect(screen.getByRole('region', { name: 'Ayuda entre vecinos' })).toHaveTextContent('por chat');
   for (const name of ['Kevin Hernandez', 'Adriana Elias', 'Aroa Granja', 'Fernanda Montalvan']) {
     expect(screen.getByRole('heading', { name })).toBeInTheDocument();
+    for (const platform of ['GitHub', 'LinkedIn']) {
+      const link = screen.getByRole('link', { name: `${platform} · ${name}` });
+      expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+      expect(link.getAttribute('href')).toContain(platform.toLowerCase() + '.com/');
+    }
   }
 });
 

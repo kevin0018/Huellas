@@ -4,45 +4,62 @@
 
 [![CI](https://github.com/kevin0018/Huellas/actions/workflows/ci.yml/badge.svg)](https://github.com/kevin0018/Huellas/actions/workflows/ci.yml)
 
-A full-stack pet care application that brings health records, appointments and
-upcoming preventive care together. Keep each pet's history and critical details
-in one place, with an interface in English, Spanish and Catalan.
+Huellas keeps a health book for each pet. Find the last vaccination, check
+which care is overdue or prepare a summary for a visit. If you need help at
+home, you can browse volunteer offers and contact someone privately.
 
-[Watch the tour](docs/media/huellas-tour.mp4) · [Run the local demo](#local-demo-with-docker) · [Interface gallery](#interface) · [API operations](docs/OPERATIONS.md)
+[Run locally](#local-demo-with-docker) · [Interface](#interface) · [Sharing a summary](#sharing-a-summary) · [Operations](docs/OPERATIONS.md) · [Español](README.es.md)
 
-[![Huellas health record: event history, private documents and sharing controls](docs/huellas-preview.png)](docs/huellas-preview.png)
+[![Pluma’s health book with visits, treatments and vaccines grouped by year](docs/huellas-preview.png)](docs/huellas-preview.png)
 
-Application screenshot from Juan’s local demo account, showing Rocky’s health book. No public hosted
-demo URL is configured in this repository; the instructions below run the app locally.
+*Pluma is one of eight animals in Vera’s fictional household. All screenshots
+come from a local build with test records. The [Docker demo](#local-demo-with-docker)
+starts with your own database.*
 
 ## Highlights
 
-- Pet profiles with allergies, medication, medical conditions and a persisted profile image URL.
-- Health event history, private document attachments, and an HTML summary export.
-- Preventive care calculated from recorded events and configured schedules, with overdue, upcoming and up-to-date states.
-- Appointment management and an in-app reminder feed with completion and snoozing.
-- Health summary links with expiry and revocation; selected sections and date ranges control what is shared.
-- Owner and volunteer capabilities, a community board and authenticated Socket.IO chat.
-- English, Spanish and Catalan UI, localized dates, light/dark themes, keyboard-accessible dialogs and reduced-motion support.
-- Animated pets on the sign-in and registration forms react to field focus and password visibility.
+- **Care agenda.** Search by pet name or breed, see the two most urgent reminders and open the full list. Complete or postpone a task, or book an appointment.
+- **Health book.** Move between the pet’s profile, history and preventive plan without losing sight of the animal. Filter the timeline, inspect a visit and attach private documents.
+- **Prevention.** Check what is overdue, coming up or current. Each estimate shows the previous record and the schedule used to calculate the next date.
+- **Volunteering.** Filter offers, open a volunteer’s published details and choose whether to contact them. A conversation opens only when you request it.
+- **Chat.** Read the latest messages first, load older ones without losing your place and track unread messages separately for each participant.
+- **Access.** Switch between English, Spanish and Catalan, light and dark themes, keyboard controls and reduced motion. The illustrated pets react to focus and password visibility.
 
 ## Interface
 
-[![Watch the current Huellas tour with Juan and his pets](docs/huellas-tour-preview.png)](docs/media/huellas-tour.mp4)
+| Vera’s care agenda | Pluma’s preventive plan |
+| --- | --- |
+| [![Eight animals and two priority reminders](docs/portfolio/care-agenda-en.jpg)](docs/portfolio/care-agenda-en.jpg) | [![Pluma’s two overdue care tasks](docs/portfolio/preventive-plan-en.jpg)](docs/portfolio/preventive-plan-en.jpg) |
+| **Volunteer offers** | **Private chat** |
+| [![Searchable help board with six fictional offers](docs/portfolio/volunteers-en.jpg)](docs/portfolio/volunteers-en.jpg) | [![Four conversations and a thread about taking care of a cat](docs/portfolio/chat-en.jpg)](docs/portfolio/chat-en.jpg) |
+| **Sign in** | **Create an account** |
+| [![Sign-in form next to the three illustrated pets](docs/portfolio/login-en.jpg)](docs/portfolio/login-en.jpg) | [![Registration form with owner and volunteer roles](docs/portfolio/register-en.jpg)](docs/portfolio/register-en.jpg) |
 
-[Watch the current walkthrough (MP4)](docs/media/huellas-tour.mp4). Explore the
-illustrated home page, the animated sign-in and registration forms, and Juan’s
-care dashboard. Open Rocky’s profile and health book, filter the preventive
-plan, and check upcoming appointments. The recording also shows dark mode and
-switching the interface to English.
+[Full gallery in English and Spanish](docs/portfolio/README.md) · [Earlier walkthrough](docs/media/huellas-tour.mp4) · [Original prototype](docs/media/legacy-demo.mp4)
 
-The walkthrough uses Juan’s seeded local demo account. The password shown
-during the animation uses a sample value.
+## Sharing a summary
 
-[Health record in English](docs/huellas-preview.png) · [Cartilla en español](docs/huellas-preview-es.png) · [All portfolio screenshots](docs/portfolio/README.md) · [Original prototype video](docs/media/legacy-demo.mp4)
+Open the health book and choose **Share**. All sections start unchecked.
+For a vaccination summary, select **Vaccines** and optionally set a date
+range. Dates apply to vaccines and other events in UTC. The history filter
+does not determine the contents of the summary.
 
-The original prototype video is kept as a historical reference.
-The screenshots show the local application and the seeded records for Juan and his pets.
+[![Sharing controls with no sections preselected](docs/portfolio/sharing-en.jpg)](docs/portfolio/sharing-en.jpg)
+
+Download the HTML for a copy or preview the document and confirm a 24-hour
+link. The pet’s name and microchip appear only if you include identity. The
+summary excludes the owner’s account details and private files. Review any
+free text for personal information before sharing.
+
+Anyone with the link can read the current data within its scope until it
+expires or you revoke it. Reopen **Share** to revoke a link. Copies already
+downloaded remain with their recipients.
+
+Both `POST /api/pets/{petId}/health-export` and `POST /api/pets/{petId}/health-shares`
+require a nonempty `sections` array with unique values from `identity`, `critical`,
+`vaccinations` and `events`. For example, `{"sections":["vaccinations"]}` selects
+vaccinations alone. Missing or invalid selections return HTTP 400. Existing
+links keep their saved scope, including older links with all four sections.
 
 ## Architecture
 
@@ -212,7 +229,7 @@ From the repository root:
 | Fast tests | `pnpm --dir frontend test:run` | `pnpm --dir backend test` |
 | Build | `pnpm --dir frontend build` | `pnpm --dir backend build` |
 
-The current local baseline is **177 frontend tests, 257 backend tests and 26 E2E**.
+The current local baseline is **228 frontend tests, 275 backend tests and 31 E2E**.
 The browser suite covers real care journeys, ownership denials, password changes,
 language switching, responsive layouts and operational endpoints. Backend tests
 also check contracts, recurrence rules and dependency failures.
@@ -244,6 +261,11 @@ same-origin deployment. Configure `NODE_ENV=production`, a private `JWT_SECRET`,
 explicit `CORS_ORIGINS`, Redis and matching Prisma/SQL database settings on the
 server. Apply `pnpm --dir backend prisma:deploy`, build both packages, then run
 `pnpm --dir backend start`. Use TLS and readiness-based traffic admission.
+
+Apply the [chat read position migration](backend/prisma/migrations/20261227113000_chat_read_position/migration.sql)
+before starting the updated API. It preserves existing timestamp-based read
+positions. Deploy the API before the web client so that message pagination,
+read receipts and the sharing preview use the updated server behavior.
 
 [OPERATIONS.md](docs/OPERATIONS.md) documents correlation IDs, the protected
 `/metrics` endpoint, bounded browser reports, shutdown, encrypted backups and

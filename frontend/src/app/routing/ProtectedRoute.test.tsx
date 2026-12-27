@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthService } from '../../modules/auth/infra/AuthService';
@@ -54,6 +54,20 @@ describe('ProtectedRoute', () => {
     expect(screen.getByText('Comprobando sesión…')).toBeInTheDocument();
     expect(await screen.findByText('Private')).toBeInTheDocument();
     expect(AuthService.saveAuth).toHaveBeenCalledWith('token', expect.objectContaining({ id: 1 }));
+  });
+
+  it('ignores a delayed validation after a different session opens in another tab', async () => {
+    let finish!: (value: { user: { id: number } }) => void;
+    const pending = new Promise(resolve => { finish = resolve; });
+    vi.mocked(AuthService.getToken).mockReturnValue('first');
+    vi.mocked(apiClient.get).mockReturnValueOnce(pending).mockResolvedValueOnce({ user: { id: 2 } });
+    renderRoute();
+    vi.mocked(AuthService.getToken).mockReturnValue('second');
+    fireEvent(window, new Event('storage'));
+    await screen.findByText('Private');
+    await act(async () => { finish({ user: { id: 1 } }); await pending; });
+    expect(AuthService.saveAuth).toHaveBeenCalledOnce();
+    expect(AuthService.saveAuth).toHaveBeenCalledWith('second', { id: 2 });
   });
 
   it('clears an invalid session and redirects to login', async () => {

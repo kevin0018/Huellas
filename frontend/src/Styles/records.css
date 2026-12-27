@@ -1,0 +1,96 @@
+/* The identity column becomes the page header on narrow screens. */
+main.record-page {
+  --color-rule-strong: color-mix(in srgb, var(--color-ink) 55%, var(--color-surface));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  min-height: calc(100dvh - var(--nav-height));
+  background-color: var(--color-surface);
+  background-image: linear-gradient(var(--print-wash), var(--print-wash)), var(--animal-pattern);
+  color: var(--color-ink);
+}
+
+.record-cover {
+  min-width: 0;
+  padding: 1rem var(--page-gutter) 1.5rem;
+  background: var(--color-paper-3);
+}
+
+/* Use the lightness of the original animal print as a mask for the green ink. */
+html:has(.pet-cover, .account-cover) { scrollbar-gutter: stable; }
+:is(.pet-cover, .account-cover, .patterned-cover) { position: relative; isolation: isolate; }
+:is(.pet-cover, .account-cover, .patterned-cover)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--color-accent);
+  mask-image: linear-gradient(black, black), var(--animal-pattern);
+  mask-mode: alpha, luminance;
+  mask-composite: exclude;
+  mask-position: center top;
+  pointer-events: none;
+  opacity: .8;
+}
+
+.record-content {
+  width: 100%;
+  max-width: 53rem;
+  min-width: 0;
+  margin-inline: auto;
+  padding: 1.75rem var(--page-gutter) 3rem;
+}
+
+.record-title {
+  font: 400 clamp(2rem, 5vw, 2.8rem)/1.08 var(--font-display);
+  letter-spacing: -.035em;
+}
+
+.record-page .record-back {
+  display: inline-flex;
+  width: fit-content;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: .5rem;
+  padding: 0;
+  background: none;
+  border: none;
+  box-shadow: none;
+  color: var(--color-accent);
+  font-size: .9rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.record-back svg { width: 1.25rem; height: 1.25rem; }
+.record-page .record-back:hover { text-decoration: underline; }
+
+.record-page :is(.ui-button, .ui-action:not(.record-back)) {
+  min-height: 2.875rem;
+  border-radius: .75rem;
+  box-shadow: none;
+  white-space: normal;
+  text-align: center;
+}
+
+@media (min-width: 60rem) {
+  main.record-page {
+    grid-template-columns: max(21rem, calc((100% - 74rem) / 2 + 21rem)) minmax(0, 1fr);
+    grid-template-rows: auto;
+  }
+  .record-cover {
+    padding: 3rem 2.5rem 3rem max(var(--page-gutter), calc(100% - 19rem));
+  }
+  .record-cover > :is(.book-cover, .account-identity) {
+    position: sticky;
+    top: calc(var(--nav-height) + 1.5rem);
+  }
+  .record-content {
+    margin: 0;
+    padding: 3.5rem clamp(2.5rem, 5vw, 5rem);
+  }
+}
+
+@media (min-width: 60rem) and (min-height: 46rem) {
+  .record-cover > :is(.book-cover, .account-identity) { top: calc(var(--nav-height) + 3rem); }
+}

@@ -4,7 +4,7 @@
  */
 
 import React, { Suspense } from 'react';
-import { Routes, Route, matchRoutes, useLocation } from 'react-router-dom';
+import { Outlet, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import LanguageProvider from './i18n/LanguageProvider';
 import NavBar from './Components/NavBar';
 import Footer from './Components/footer';
@@ -25,6 +25,7 @@ const PetRegister = lazyView(() => import('./Views/PetRegister'));
 const ProceduresView = lazyView(() => import('./Views/ProceduresView'));
 const AppointmentsView = lazyView(() => import('./Views/AppointmentsView'));
 const UserHome = lazyView(() => import('./Views/UserHome'));
+const PetRecordLayout = lazyView(() => import('./features/pets/PetRecordLayout'));
 const PetProfile = lazyView(() => import('./Views/PetProfile'));
 const UserProfile = lazyView(() => import('./Views/UserProfile'));
 const VolunteerBoard = lazyView(() => import('./Views/VolunteerBoard'));
@@ -34,47 +35,61 @@ const HealthBookView = lazyView(() => import('./Views/HealthBookView'));
 const TermsView = lazyView(() => import('./Views/TermsView'));
 const ResetPasswordView = lazyView(() => import('./Views/ResetPasswordView'));
 
-const routesWithoutFooter = [{ path: '/login' }, { path: '/register' }, { path: '/chat' }];
+function PageLayout({ withFooter = false }: { withFooter?: boolean }) {
+  const { pathname } = useLocation();
+  const { petId } = useParams();
+  // Only the three record panels share a boundary and a validated session.
+  const pageKey = petId ? `pet-record-${petId}` : pathname;
+
+  return (
+    <>
+      <AppErrorBoundary key={pageKey}>
+        <Suspense fallback={<RouteLoading />}>
+          <Outlet />
+        </Suspense>
+      </AppErrorBoundary>
+      {withFooter && <Footer />}
+    </>
+  );
+}
 
 const App: React.FC = () => {
-  const location = useLocation();
-  const showFooter = matchRoutes(routesWithoutFooter, location) === null;
-
   return (
     <LanguageProvider>
       <ThemeProvider>
         <NavBar />
-        <AppErrorBoundary key={location.pathname}>
-          <Suspense fallback={<RouteLoading />}>
-            <Routes location={location}>
-              <Route path="/" element={<HomePage />} />
-              <Route path="/login" element={<Login />} />
-              <Route path="/about" element={<AboutUs />} />
-              <Route path="/register" element={<Register />} />
-              <Route path="/reset-password" element={<ResetPasswordView />} />
-              <Route path="/terms" element={<TermsView />} />
-              <Route element={<ProtectedRoute />}>
-                <Route path="/user-profile" element={<UserProfile />} />
-                <Route path="/volunteer-board" element={<VolunteerBoard />} />
-                <Route path="/chat" element={<ChatView />} />
-                <Route element={<CapabilityRoute capability={Capability.MANAGE_PETS} />}>
-                  <Route path="/pet-register" element={<PetRegister />} />
-                  <Route path="/pets/:id/edit" element={<PetRegister />} />
-                  <Route path="/procedures-view/:petId" element={<ProceduresView />} />
-                  <Route path="/appointments" element={<AppointmentsView />} />
-                  <Route path="/user-home" element={<UserHome />} />
-                  <Route path="/pets/:id" element={<PetProfile />} />
+        <Routes>
+          <Route element={<PageLayout withFooter />}>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/reset-password" element={<ResetPasswordView />} />
+            <Route path="/terms" element={<TermsView />} />
+            <Route path="*" element={<NotFoundView />} />
+          </Route>
+          <Route element={<PageLayout />}>
+            <Route path="/about" element={<AboutUs />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
+            <Route element={<ProtectedRoute />}>
+              <Route path="/user-profile" element={<UserProfile />} />
+              <Route path="/volunteer-board" element={<VolunteerBoard />} />
+              <Route path="/chat" element={<ChatView />} />
+              <Route element={<CapabilityRoute capability={Capability.MANAGE_PETS} />}>
+                <Route path="/pet-register" element={<PetRegister />} />
+                <Route path="/pets/:id/edit" element={<PetRegister />} />
+                <Route path="/appointments" element={<AppointmentsView />} />
+                <Route path="/user-home" element={<UserHome />} />
+                <Route element={<PetRecordLayout />}>
+                  <Route path="/pets/:petId" element={<PetProfile />} />
                   <Route path="/pets/:petId/health" element={<HealthBookView />} />
-                </Route>
-                <Route element={<CapabilityRoute capability={Capability.PUBLISH_VOLUNTEER_POSTS} />}>
-                  <Route path="/volunteer-home" element={<VolunteerHome />} />
+                  <Route path="/procedures-view/:petId" element={<ProceduresView />} />
                 </Route>
               </Route>
-              <Route path="*" element={<NotFoundView />} />
-            </Routes>
-          </Suspense>
-        </AppErrorBoundary>
-        {showFooter && <Footer />}
+              <Route element={<CapabilityRoute capability={Capability.PUBLISH_VOLUNTEER_POSTS} />}>
+                <Route path="/volunteer-home" element={<VolunteerHome />} />
+              </Route>
+            </Route>
+          </Route>
+        </Routes>
       </ThemeProvider>
     </LanguageProvider>
   );

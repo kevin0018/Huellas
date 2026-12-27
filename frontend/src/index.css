@@ -2,7 +2,7 @@
 @import "./Styles/tokens.css";
 @import "./shared/ui/Dialog.css";
 @import "./Styles/workspaces.css";
-@import "./Styles/care.css";
+@import "./Styles/records.css";
 @import "./Styles/publicPages.css";
 @import "tailwindcss";
 
@@ -100,9 +100,7 @@ a { color: inherit; text-decoration-thickness: 0.08em; text-underline-offset: 0.
 .ui-hover-surface,
 .ui-hover-accent,
 .ui-hover-accent-fill,
-.ui-lift,
-.pet-card-link,
-.pet-card-arrow {
+.ui-lift {
   transition-duration: var(--duration-short);
   transition-timing-function: var(--ease-out);
 }
@@ -113,35 +111,39 @@ a { color: inherit; text-decoration-thickness: 0.08em; text-underline-offset: 0.
   transition-property: color, background-color;
 }
 
-.ui-lift,
-.pet-card-link {
+.ui-lift {
   transition-property: transform, box-shadow, border-color, background-color;
 }
 
-.pet-card-arrow { transition-property: transform; }
 
 .ui-contrast-action { color: var(--color-accent-ink); }
 
+:root { --animal-pattern: url("/media/bg_phone_userhome.png"); }
+
 main {
-  --animal-pattern: url("/media/bg_phone_userhome.png");
   --paper-wash: color-mix(in srgb, var(--color-paper) 40%, transparent);
   background-color: var(--color-paper);
   background-image: linear-gradient(var(--paper-wash), var(--paper-wash)), var(--animal-pattern);
   background-position: center top;
 }
 
-.dark main {
+.private-overview {
+  min-height: calc(100dvh - var(--nav-height));
+  padding-block-end: env(safe-area-inset-bottom, 0px);
+}
+
+.dark main:where(:not(.record-page)) {
   --paper-wash: color-mix(in srgb, var(--color-paper) 54%, transparent);
   background-color: white;
   background-blend-mode: normal, difference;
 }
 
 @media (min-width: 48rem) {
-  main { --animal-pattern: url("/media/bg_tablet_userhome.png"); }
+  :root { --animal-pattern: url("/media/bg_tablet_userhome.png"); }
 }
 
 @media (min-width: 64rem) {
-  main { --animal-pattern: url("/media/bg_desktop_userhome.png"); }
+  :root { --animal-pattern: url("/media/bg_desktop_userhome.png"); }
 }
 
 .ui-panel,
@@ -205,38 +207,16 @@ main {
 .ui-status--error { background: var(--color-error-soft); color: var(--color-error); }
 .ui-status--neutral { background: var(--color-neutral-soft); color: var(--color-neutral-ink); }
 .ui-toast--success { background: var(--color-success); color: var(--color-success-ink); }
-.ui-chat-bubble--own,
-.ui-conversation--selected {
-  background: var(--color-accent);
-  color: var(--color-accent-ink);
-}
-
-.ui-chat-bubble--other { background: var(--color-paper-2); color: var(--color-ink); }
-
-.ui-conversation {
-  border: 1px solid var(--color-rule);
-  background: var(--color-surface-raised);
-  color: var(--color-ink);
-  transition-duration: var(--duration-short);
-  transition-property: color, background-color, border-color, box-shadow;
-  transition-timing-function: var(--ease-out);
-}
-
-.ui-conversation:not(.ui-conversation--selected):active { background: var(--color-paper-3); }
-.ui-conversation--selected:active { background: var(--color-accent-hover); color: var(--color-accent-ink); }
-
 @media (hover: hover) and (pointer: fine) {
   .ui-action--primary:hover { background: var(--color-accent-hover); color: var(--color-accent-ink); }
   .ui-action--secondary:hover { border-color: var(--color-accent); background: var(--color-paper-2); }
   .ui-action--danger:hover { background: var(--color-error-hover); color: var(--color-error-ink); }
-  .ui-conversation:not(.ui-conversation--selected):hover { background: var(--color-paper-2); }
 }
 
 .ui-hover-surface,
 .ui-hover-accent,
 .ui-hover-accent-fill,
-.ui-lift,
-.pet-card-link {
+.ui-lift {
   white-space: nowrap;
 }
 
@@ -246,15 +226,12 @@ main {
   .ui-hover-accent:hover { color: var(--color-accent-hover); }
   .ui-hover-accent-fill:hover { background: var(--color-accent-hover); color: var(--color-accent-ink); }
   .ui-lift:hover { transform: translateY(-2px); }
-  .pet-card-link:hover { border-color: var(--color-rule-strong); }
-  .pet-card-link:hover .pet-card-arrow { transform: translateX(2px); }
 }
 
 .ui-hover-surface:active { background: var(--color-paper-3); }
 .ui-hover-accent:active { color: var(--color-accent-hover); }
 .ui-hover-accent-fill:active { background: var(--color-accent-hover); }
-.ui-lift:active,
-.pet-card-link:active { transform: translateY(1px); }
+.ui-lift:active { transform: translateY(1px); }
 
 button:disabled,
 select:disabled,

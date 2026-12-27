@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PetSize, PetType, Sex, type Pet } from '../modules/pet/domain/Pet';
 import type { PetProcedure } from '../modules/pet/domain/PetProcedure';
 import { expectNoCriticalAccessibilityViolations } from '../test/accessibility';
+import PetRecordLayout from '../features/pets/PetRecordLayout';
 import ProceduresView from './ProceduresView';
 
 const render = (ui: ReactElement) => rtlRender(ui, { wrapper: TestLanguageProvider });
@@ -55,7 +56,7 @@ const procedure = (overrides: Partial<PetProcedure>): PetProcedure => ({
 });
 
 const procedures: PetProcedure[] = [
-  procedure({ id: 5, name: 'Revisión anual', status: 'DONE', lastOccurredAt: '2026-05-10T12:00:00.000Z' }),
+  procedure({ id: 5, name: 'Revisión anual', status: 'DONE', checkupId: 31, lastOccurredAt: '2026-05-10T12:00:00.000Z' }),
   procedure({ id: 4, name: 'Vacuna de leucemia', status: 'UPCOMING', dueAt: '2026-11-08T12:00:00.000Z' }),
   procedure({ id: 2, name: 'Desparasitación interna', status: 'MISSING', dueAt: '2026-07-01T12:00:00.000Z' }),
   procedure({ id: 3, name: 'Vacuna de rabia', status: 'UPCOMING', dueAt: '2026-09-01T12:00:00.000Z' }),
@@ -65,7 +66,7 @@ const procedures: PetProcedure[] = [
 function renderView() {
   return render(
     <MemoryRouter initialEntries={['/procedures-view/14']}>
-      <Routes><Route element={<ProceduresView />} path="/procedures-view/:petId" /></Routes>
+      <Routes><Route element={<PetRecordLayout />}><Route element={<ProceduresView />} path="/procedures-view/:petId" /></Route></Routes>
     </MemoryRouter>,
   );
 }
@@ -82,10 +83,12 @@ describe('ProceduresView', () => {
   it('keeps every status visible and filters the plan without burying later groups', async () => {
     const { container } = renderView();
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Prevención de Miso' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /perfil de mascota/i })).toHaveAttribute('href', '/pets/14');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Miso' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Perfil' })).toHaveAttribute('href', '/pets/14');
+    expect(screen.getByRole('link', { name: 'Prevención' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Cartilla' })).toHaveAttribute('href', '/pets/14/health');
     expect(container.querySelector('img[src="/pets/miso.jpg"]')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Vencidos: 2' })).toHaveAttribute('aria-pressed', 'true');
+    expect(await screen.findByRole('button', { name: 'Vencidos: 2' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: 'Próximos: 2' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Al día: 1' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Todos: 5' })).toBeVisible();
@@ -93,6 +96,10 @@ describe('ProceduresView', () => {
     const attention = screen.getByRole('region', { name: 'Necesita atención' });
     const attentionEntries = within(attention).getAllByRole('article');
     expect(attentionEntries[0]).toHaveTextContent('Vacuna trivalente');
+    expect(attentionEntries[0].querySelector('time')).toHaveAttribute('datetime', procedures[4].dueAt);
+    fireEvent.click(within(attentionEntries[0]).getByText('Cómo se calcula'));
+    expect(within(attentionEntries[0]).getByText('Fecha calculada desde el último registro.')).toBeVisible();
+    expect(within(attentionEntries[0]).getByText(/Huellas/)).toBeVisible();
     expect(attentionEntries[1]).toHaveTextContent('Desparasitación interna');
     expect(screen.queryByText('Vacuna de rabia')).not.toBeInTheDocument();
 
@@ -142,7 +149,7 @@ it('switches filters, counts, card schedules and dates while retaining the selec
   await screen.findByRole('button', { name: 'Vencidos: 2' });
   fireEvent.click(screen.getByRole('button', { name: 'Al día: 1' }));
   switchLanguage('English');
-  expect(screen.getByRole('heading', { name: 'Prevention for Miso' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Prevention' })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Up to date: 1' })).toHaveAttribute('aria-pressed', 'true');
   expect(screen.getByText('1 result')).toBeInTheDocument();
   expect(screen.getByText('Every year')).toBeInTheDocument();
@@ -171,4 +178,13 @@ it('uses singular age and recurrence labels across languages', async () => {
   switchLanguage('Català');
   expect(screen.getByText('Cada setmana')).toBeInTheDocument();
   expect(screen.getByText("A partir de 1 setmana d'edat")).toBeInTheDocument();
+});
+
+it('only offers editing when the API identifies an editable checkup', async () => {
+  services.pets.getPetProcedures.mockResolvedValue([
+    procedure({ status: 'DONE', lastOccurredAt: '2026-03-10T12:00:00Z' }),
+  ]);
+  renderView();
+  expect(await screen.findByRole('button', { name: 'Registrar realización de Vacuna trivalente' })).toBeVisible();
+  expect(screen.queryByRole('button', { name: /Editar registro/ })).not.toBeInTheDocument();
 });

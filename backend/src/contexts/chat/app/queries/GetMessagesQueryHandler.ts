@@ -14,10 +14,14 @@ export class GetMessagesQueryHandler {
     if (!conversation?.isParticipant(query.userId)) {
       throw new Error('Conversation not found');
     }
+    const before = query.beforeId === undefined ? undefined : await this.messageRepository.findById(query.beforeId);
+    if (query.beforeId !== undefined && before?.conversationId !== conversation.id) throw new Error('Invalid message cursor');
     return await this.messageRepository.findByConversationId(
       query.conversationId,
       query.limit,
-      query.offset
+      query.offset,
+      query.recent || !!before,
+      before ?? undefined
     );
   }
 }

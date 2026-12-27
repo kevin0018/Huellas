@@ -69,9 +69,13 @@ export class MemoryConversationRepository implements ConversationRepository {
     }
   }
 
-  async updateLastReadAt(conversationId: number, userId: number, timestamp: Date): Promise<void> {
+  async updateLastReadAt(conversationId: number, userId: number, timestamp: Date, messageId: number): Promise<void> {
     const key = `${conversationId}-${userId}`;
-    this.participantsReadTimes.set(key, timestamp);
+    const conversation = this.conversations.get(conversationId);
+    if (!conversation?.isParticipant(userId)) return;
+    conversation.advanceRead(userId, timestamp, messageId);
+    const previous = this.participantsReadTimes.get(key);
+    if (!previous || timestamp > previous) this.participantsReadTimes.set(key, timestamp);
   }
 
   // Helper method for testing

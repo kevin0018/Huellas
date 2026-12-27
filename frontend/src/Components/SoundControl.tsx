@@ -43,7 +43,7 @@ export default function SoundControl() {
     if (!enabled) return;
     const onClick = (event: MouseEvent) => {
       if (!(event.target instanceof Element) || toggle.current?.contains(event.target)) return;
-      if (event.target.closest('.ui-action, .ui-button:not(:disabled), [role="tab"], .care-pet-card, .care-pet-book, .pet-book-nav a')) void chime();
+      if (event.target.closest('.ui-action, .ui-button:not(:disabled), [role="tab"], .care-pet-card, .care-pet-book, .record-nav a')) void chime();
     };
     document.addEventListener('click', onClick, true);
     return () => document.removeEventListener('click', onClick, true);

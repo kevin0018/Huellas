@@ -1,6 +1,6 @@
 import { messageFromError, translateMessage, type LocalizedMessage } from '../../../i18n/message';
 import { useTranslation } from '../../../i18n/hooks/hook';
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import type { ConversationListItem, Message, Conversation } from '../domain/Conversation';
 import { ApiChatRepository } from '../infra/ApiChatRepository';
 import { socketService } from '../infra/SocketService';
@@ -13,6 +13,13 @@ import { GetMessagesQuery } from '../application/queries/GetMessagesQuery';
 import { CreateConversationCommand } from '../application/commands/CreateConversationCommand';
 import { SendMessageCommand } from '../application/commands/SendMessageCommand';
 
+const pageSize = 50;
+
+function mergeMessages(existing: Message[], incoming: Message[]) {
+  const unique = new Map([...incoming, ...existing].map(message => [message.id, message]));
+  return Array.from(unique.values()).sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt) || a.id - b.id);
+}
+
 export function useChat() {
   const { translate } = useTranslation();
   const [conversations, setConversations] = useState<ConversationListItem[]>([]);
@@ -20,6 +27,14 @@ export function useChat() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<LocalizedMessage | null>(null);
+
+  const activeId = useRef<number | null>(null);
+  const lastAcknowledgement = useRef<number | null>(null);
+  const listRequest = useRef(0);
+  const threadRequest = useRef(0);
+  const [loadingThread, setLoadingThread] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const [hasOlder, setHasOlder] = useState(false);
 
   // Initialize handlers
   const repository = useMemo(() => new ApiChatRepository(), []);
@@ -40,35 +55,34 @@ export function useChat() {
     [repository]
   );
 
-  // Load conversations
   const loadConversations = useCallback(async () => {
+    const request = ++listRequest.current;
     try {
-      setLoading(true);
-      setError(null);
       const result = await getConversationsHandler.handle(new GetConversationsQuery());
-      setConversations(result);
+      if (request === listRequest.current) setConversations(result);
     } catch (err) {
-      const errorMsg = messageFromError(err, 'loadConversationsError');
-      console.error('[useChat] ❌ Failed to load conversations:', errorMsg);
-      setError(errorMsg);
+      if (request === listRequest.current) setError(messageFromError(err, 'loadConversationsError'));
     } finally {
-      setLoading(false);
+      if (request === listRequest.current) setLoading(false);
     }
   }, [getConversationsHandler]);
 
-  // Load messages for a conversation
-  const loadMessages = async (conversationId: number) => {
+  const loadMessages = useCallback(async (conversationId: number, before?: number) => {
+    const request = ++threadRequest.current;
+    const setPending = before ? setLoadingOlder : setLoadingThread;
     try {
-      setLoading(true);
+      setPending(true);
       setError(null);
-      const result = await getMessagesHandler.handle(new GetMessagesQuery(conversationId));
-      setMessages(result);
+      const page = await getMessagesHandler.handle(new GetMessagesQuery(conversationId, before));
+      if (request !== threadRequest.current) return;
+      setMessages(previous => mergeMessages(previous, page.filter(item => item.conversationId === conversationId)));
+      setHasOlder(page.length === pageSize);
     } catch (err) {
-      setError(messageFromError(err, 'loadMessagesError'));
+      if (request === threadRequest.current) setError(messageFromError(err, 'loadMessagesError'));
     } finally {
-      setLoading(false);
+      if (request === threadRequest.current) setPending(false);
     }
-  };
+  }, [getMessagesHandler]);
 
   // Create a new conversation
   const createConversation = async (title: string, participantIds: number[]) => {
@@ -99,14 +113,8 @@ export function useChat() {
         new SendMessageCommand(conversationId, content)
       );
       
-      // Add message to local state immediately for better UX
-      setMessages(prev => {
-        if (prev.some(m => m.id === message.id)) {
-          return prev; // Already exists
-        }
-        return [...prev, message];
-      });
-      
+      if (activeId.current === conversationId) setMessages(prev => mergeMessages(prev, [message]));
+
       // Refresh conversations to update last message
       await loadConversations();
       
@@ -118,7 +126,11 @@ export function useChat() {
   };
 
   // Select a conversation and load its messages
-  const selectConversation = async (conversation: ConversationListItem) => {
+  const selectConversation = useCallback(async (conversation: ConversationListItem) => {
+    activeId.current = conversation.id;
+    setMessages([]);
+    setHasOlder(false);
+    setLoadingOlder(false);
     setSelectedConversation({
       id: conversation.id,
       title: conversation.title,
@@ -128,31 +140,29 @@ export function useChat() {
       updatedAt: '', // Will be loaded from full conversation if needed
     });
     await loadMessages(conversation.id);
-  };
+  }, [loadMessages]);
 
-  // Mark message as read
-  const markAsRead = async (messageId: number) => {
+  const acknowledge = useCallback((messageId: number) => {
+    // The PUT response and the personal socket can confirm the same read.
+    if (lastAcknowledgement.current === messageId) return;
+    lastAcknowledgement.current = messageId;
+    setMessages(previous => {
+      const until = previous.findIndex(message => message.id === messageId);
+      return until < 0 ? previous : previous.map((message, index) => index <= until ? { ...message, isRead: true } : message);
+    });
+    void loadConversations();
+  }, [loadConversations]);
+
+  const markAsRead = useCallback(async (messageId: number) => {
     try {
-      // Send via Socket.IO for real-time update
-      if (socketService.isConnected()) {
-        socketService.markMessageAsRead(messageId);
-      }
-      
-      // Also send via API
       await repository.markMessageAsRead(messageId);
-      
-      // Update local message state
-      setMessages(prev => 
-        prev.map(msg => 
-          msg.id === messageId ? { ...msg, isRead: true } : msg
-        )
-      );
-      // Refresh conversations to update unread count
-      await loadConversations();
+      acknowledge(messageId);
+      return true;
     } catch (err) {
       setError(messageFromError(err, 'markMessageReadError'));
+      return false;
     }
-  };
+  }, [acknowledge, repository]);
 
   // Archive conversation
   const archiveConversation = async (conversationId: number) => {
@@ -167,7 +177,8 @@ export function useChat() {
 
   // Load conversations on mount
   useEffect(() => {
-    loadConversations();
+    setLoading(true);
+    void loadConversations();
   }, [loadConversations]);
 
   // Socket.IO integration
@@ -179,28 +190,12 @@ export function useChat() {
     const handleNewMessage = (message: unknown) => {
       const msg = message as Message;
       
-      setMessages(prev => {
-        // Avoid duplicates by checking if message already exists
-        const exists = prev.some(m => m.id === msg.id);
-        if (exists) {
-          return prev;
-        }
-        return [...prev, msg];
-      });
-      // Refresh conversations to update last message and unread count
-      loadConversations();
+      if (activeId.current === msg.conversationId) setMessages(previous => mergeMessages(previous, [msg]));
+      void loadConversations();
     };
 
-    // Listen for message read updates
     const handleMessageRead = (data: unknown) => {
-      const { messageId } = data as { messageId: number };
-      setMessages(prev => 
-        prev.map(msg => 
-          msg.id === messageId ? { ...msg, isRead: true } : msg
-        )
-      );
-      // Refresh conversations to update unread count
-      loadConversations();
+      acknowledge((data as { messageId: number }).messageId);
     };
 
     // Listen for conversation updates
@@ -218,7 +213,7 @@ export function useChat() {
       socketService.removeEventListener('message-read', handleMessageRead);
       socketService.removeEventListener('conversation-updated', handleConversationUpdated);
     };
-  }, [loadConversations]);
+  }, [acknowledge, loadConversations]);
 
   // Join/leave conversation rooms when selected conversation changes
   useEffect(() => {
@@ -236,6 +231,9 @@ export function useChat() {
     conversations,
     selectedConversation,
     messages,
+    loadingThread,
+    loadingOlder,
+    hasOlder,
     loading,
     error: translateMessage(error, translate),
     
