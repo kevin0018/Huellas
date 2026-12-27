@@ -87,7 +87,7 @@ for (const width of [320, 1440]) {
       const bounds = (await scene.boundingBox())!;
       expect(bounds.x).toBeGreaterThanOrEqual(panelBounds.x);
       expect(bounds.x + bounds.width).toBeLessThanOrEqual(panelBounds.x + panelBounds.width);
-      if (width >= 896) expect(bounds.x).toBeGreaterThan(formBounds.x + formBounds.width);
+      if (width >= 896) expect(bounds.x + bounds.width).toBeLessThan(formBounds.x);
       else expect(bounds.y + bounds.height).toBeLessThan(formBounds.y);
       expect(bounds.x + bounds.width).toBeLessThanOrEqual(width);
     });

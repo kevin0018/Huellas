@@ -1,5 +1,5 @@
 import PasswordInput from '../shared/ui/PasswordInput';
-import AuthPetPanel from './LoginPets';
+import AuthLayout from './AuthLayout';
 import type { TranslationKey } from '../i18n/dictionary';
 import { ClientError } from '../shared/errors/ClientError';
 import { useTranslation } from '../i18n/hooks/hook';
@@ -8,7 +8,6 @@ import { useSearchParams, Link, useLocation, useNavigate } from 'react-router-do
 import { authActions } from '../features/auth/authActions';
 import { Capability, hasCapability } from '../modules/auth/domain/User';
 import type { ChangeEvent, FormEvent } from 'react';
-import GoBackButton from '../Components/GoBackButton';
 import { ApiError } from '../shared/api/apiClient';
 
 export default function Login() {
@@ -91,74 +90,65 @@ export default function Login() {
     }
   }, [searchParams, setSearchParams]);
   return (
-    <main className="form-page auth-pet-page relative overflow-hidden">
-      <div className="form-page__content form-page__content--compact relative z-10">
-        <AuthPetPanel title={(
-          <>
-            <GoBackButton variant="outline" hideIfNoHistory className="ui-button ui-button--secondary justify-self-start" />
-            <h1 id="login-title" className="form-page__title">{translate('login')}</h1>
-          </>
-        )}>
-          <form className="form-stack" onSubmit={handleSubmit} aria-labelledby="login-title" aria-busy={loading}>
-            <div className="form-field">
-              <label htmlFor="login-email" className="form-label">{translate('email')}</label>
-              <input
-                id="login-email"
-                type="email"
-                name="email"
-                value={form.email}
-                onChange={handleInputChange}
-                placeholder={translate('email')}
-                autoComplete="email"
-                className="form-control"
-                aria-invalid={error ? 'true' : undefined}
-                aria-describedby={error ? 'login-error' : undefined}
-                required
-              />
-            </div>
-            <div className="form-field">
-              <label htmlFor="login-password" className="form-label">{translate('password')}</label>
-              <PasswordInput
-                id="login-password"
-                name="password"
-                value={form.password}
-                onChange={handleInputChange}
-                placeholder={translate('password')}
-                autoComplete="current-password"
-                className="form-control"
-                aria-invalid={error ? 'true' : undefined}
-                aria-describedby={error ? 'login-error' : undefined}
-                required
-              />
-            </div>
+    <AuthLayout title={translate('login')} titleId="login-title" compact>
+      <form className="form-stack" onSubmit={handleSubmit} aria-labelledby="login-title" aria-busy={loading}>
+        <div className="form-field">
+          <label htmlFor="login-email" className="form-label">{translate('email')}</label>
+          <input
+            id="login-email"
+            type="email"
+            name="email"
+            value={form.email}
+            onChange={handleInputChange}
+            placeholder={translate('email')}
+            autoComplete="email"
+            className="form-control"
+            aria-invalid={error ? 'true' : undefined}
+            aria-describedby={error ? 'login-error' : undefined}
+            required
+          />
+        </div>
+        <div className="form-field">
+          <label htmlFor="login-password" className="form-label">{translate('password')}</label>
+          <PasswordInput
+            id="login-password"
+            name="password"
+            value={form.password}
+            onChange={handleInputChange}
+            placeholder={translate('password')}
+            autoComplete="current-password"
+            className="form-control"
+            aria-invalid={error ? 'true' : undefined}
+            aria-describedby={error ? 'login-error' : undefined}
+            required
+          />
+        </div>
 
-            {error && (
-              <div id="login-error" className="form-alert" role="alert">{error && translate(error)}</div>
-            )}
+        {error && (
+          <div id="login-error" className="form-alert" role="alert">{error && translate(error)}</div>
+        )}
 
-            <button
-              type="submit"
-              disabled={loading}
-              className="ui-button form-submit"
-              aria-busy={loading}
-            >
-              {loading && <span className="ui-spinner" aria-hidden="true" />}
-              <span aria-live="polite">{loading ? translate('loading') : translate('login')}</span>
-            </button>
-          </form>
+        <button
+          type="submit"
+          disabled={loading}
+          className="ui-button form-submit"
+          aria-busy={loading}
+        >
+          {loading && <span className="ui-spinner" aria-hidden="true" />}
+          <span aria-live="polite">{loading ? translate('loading') : translate('login')}</span>
+        </button>
+      </form>
 
-          <div className="form-meta">
-            <Link to="/reset-password" className="form-link">
-              {translate('forgotPassword')}
-            </Link>
-            <div className="flex min-h-11 flex-wrap items-center gap-1">
-              <span>{translate('dontHaveAccount')}</span>
-              <Link to="/register" className="form-link register-link">
-                {translate('register')}
-              </Link>
-            </div>
-          </div>
-        </AuthPetPanel>
+      <div className="form-meta">
+        <Link to="/reset-password" className="form-link">
+          {translate('forgotPassword')}
+        </Link>
+        <div className="flex min-h-11 flex-wrap items-center gap-1">
+          <span>{translate('dontHaveAccount')}</span>
+          <Link to="/register" className="form-link register-link">
+            {translate('register')}
+          </Link>
+        </div>
       </div>
 
       {showSuccessToast && (
@@ -173,6 +163,6 @@ export default function Login() {
           <span className="font-medium">{translate('registerSuccess')}</span>
         </div>
       )}
-    </main>
+    </AuthLayout>
   );
 }
