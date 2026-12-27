@@ -81,7 +81,7 @@ export class ChatSocketHandler {
       socket.on('mark-read', async (data: { messageId: number }) => {
         try {
           await this.markMessageAsRead.handle({ messageId: data.messageId, userId });
-          socket.emit('message-read', { messageId: data.messageId });
+          io.to(`user:${userId}`).emit('message-read', { messageId: data.messageId, userId });
         } catch {
           socket.emit('error', { message: 'Message operation not allowed' });
         }
@@ -93,7 +93,6 @@ export class ChatSocketHandler {
             throw new Error('Access denied');
           }
           socket.join(`conversation:${data.conversationId}`);
-          await this.conversationRepository.updateLastReadAt(data.conversationId, userId, new Date());
           socket.emit('joined-conversation', { conversationId: data.conversationId });
         } catch {
           socket.emit('error', { message: 'Conversation not found' });

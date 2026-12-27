@@ -50,6 +50,9 @@ runner, so a developer's frontend `.env` cannot redirect requests to their API.
   Also changes real account passwords through the profile on mobile and desktop,
   verifying that the new password works and the old one is rejected. Operational
   checks cover liveness/readiness, CORS and request-ID propagation from the browser.
+  The chat suite checks per-participant unread counts, live delivery, conversation
+  isolation and scrolling. Like the password suite it starts a fresh API process
+  so the account fixtures stay within the login rate limit.
   See [API operations](../../docs/OPERATIONS.md) for the log and probe contract.
 - `pnpm --dir frontend test:full`: frontend fast tests followed by the E2E suite;
   requires the test services above. Backend fast tests remain a separate command.

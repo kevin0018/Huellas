@@ -1,3 +1,4 @@
+import type { Message } from './Message.js';
 import { ConversationStatus } from '@prisma/client';
 
 interface Participant {
@@ -9,6 +10,25 @@ interface Participant {
 }
 
 export class Conversation {
+  readonly #reads = new Map<number, { at: Date; id: number | null }>();
+
+  hasRead(userId: number, message: Message): boolean {
+    if (message.conversationId !== this.id || !this.isParticipant(userId)) return false;
+    if (message.isOwnedBy(userId)) return true;
+    const through = this.#reads.get(userId);
+    if (!through) return false;
+    const delta = message.createdAt.getTime() - through.at.getTime();
+    return delta < 0 || (delta === 0 && (through.id === null || message.id <= through.id));
+  }
+
+  advanceRead(userId: number, at: Date, id: number | null) {
+    const current = this.#reads.get(userId);
+    if (!current || at > current.at || (at.getTime() === current.at.getTime()
+      && current.id !== null && id !== null && id > current.id)) {
+      this.#reads.set(userId, { at, id });
+    }
+  }
+
   private constructor(
     private readonly _id: number,
     private readonly _title: string | null,
@@ -42,7 +62,7 @@ export class Conversation {
       type: p.user.type.toUpperCase() as 'OWNER' | 'VOLUNTEER'
     })) || [];
 
-    return new Conversation(
+    const conversation = new Conversation(
       data.id,
       data.title,
       data.status,
@@ -52,6 +72,12 @@ export class Conversation {
       data.participants?.map((p: any) => p.user_id) || [],
       participants
     );
+    for (const participant of data.participants ?? []) {
+      if (participant.last_read_at) {
+        conversation.advanceRead(participant.user_id, participant.last_read_at, participant.last_read_message_id ?? null);
+      }
+    }
+    return conversation;
   }
 
   // Getters

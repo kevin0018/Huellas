@@ -9,7 +9,7 @@ export const test = base.extend<{ accounts: Accounts }>({
   accounts: async ({ playwright }, provide) => {
     const created: Account[] = [];
     const anonymous = await playwright.request.newContext({ baseURL: apiURL });
-    let cleanupFailures: PromiseRejectedResult[] = [];
+    const cleanupFailures: unknown[] = [];
     try {
       await provide({ create: async () => {
         const email = `e2e-${randomUUID()}@example.com`;
@@ -30,16 +30,19 @@ export const test = base.extend<{ accounts: Accounts }>({
       } });
     } finally {
       // This also verifies account deletion with health events and documents in MySQL.
-      const cleanup = await Promise.allSettled(created.map(async (account) => {
+      // Accounts in one conversation share cascading rows. Delete them in order
+      // so concurrent transactions do not deadlock on messages and participants.
+      for (const account of created) {
         try {
           const result = await account.api.delete(`owners/${account.id}`);
           expect(result.status(), await result.text()).toBe(200);
+        } catch (error) {
+          cleanupFailures.push(error);
         } finally { await account.api.dispose(); }
-      }));
+      }
       await anonymous.dispose();
-      cleanupFailures = cleanup.filter((result): result is PromiseRejectedResult => result.status === 'rejected');
     }
-    if (cleanupFailures.length) throw new AggregateError(cleanupFailures.map(result => result.reason), 'E2E account cleanup failed');
+    if (cleanupFailures.length) throw new AggregateError(cleanupFailures, 'E2E account cleanup failed');
   },
 });
 export { expect };

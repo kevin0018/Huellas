@@ -19,7 +19,7 @@ describe('ChatController composition', () => {
 
   beforeEach(() => {
     const conversations = new MemoryConversationRepository();
-    const messages = new MemoryMessageRepository();
+    const messages = new MemoryMessageRepository(conversations);
     controller = new ChatController({
       conversationRepository: conversations,
       createConversation: new CreateConversationCommandHandler(conversations),

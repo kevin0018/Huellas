@@ -24,7 +24,7 @@ export class MarkMessageAsReadCommandHandler {
       throw new Error('User is not a participant in this conversation');
     }
 
-    // Update the last_read_at timestamp for this user in this conversation
-    await this.conversationRepository.updateLastReadAt(conversation.id, command.userId, new Date());
+    if (message.isOwnedBy(command.userId)) return;
+    await this.conversationRepository.updateLastReadAt(conversation.id, command.userId, message.createdAt, message.id);
   }
 }

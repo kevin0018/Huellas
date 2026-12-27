@@ -354,6 +354,7 @@ model ConversationParticipant {
   user_id         Int
   joined_at       DateTime  @default(now())
   last_read_at    DateTime?
+  last_read_message_id Int?
 
   conversation Conversation @relation(fields: [conversation_id], references: [id], onDelete: Cascade, onUpdate: Restrict)
   user         User         @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: Restrict)

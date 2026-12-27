@@ -1,3 +1,4 @@
+import type { ConversationRepository } from '../../domain/repositories/ConversationRepository.js';
 import { Message } from '../../domain/entities/Message.js';
 import { MessageRepository } from '../../domain/repositories/MessageRepository.js';
 
@@ -5,11 +6,13 @@ export class MemoryMessageRepository implements MessageRepository {
   private messages: Map<number, Message> = new Map();
   private currentId = 1;
 
+  constructor(private readonly conversations?: ConversationRepository) {}
+
   async findById(id: number): Promise<Message | null> {
     return this.messages.get(id) || null;
   }
 
-  async findByConversationId(conversationId: number, limit: number = 50, offset: number = 0): Promise<Message[]> {
+  async findByConversationId(conversationId: number, limit: number = 50, offset: number = 0, recent = false, before?: Message): Promise<Message[]> {
     const conversationMessages: Message[] = [];
     
     for (const message of this.messages.values()) {
@@ -18,11 +21,10 @@ export class MemoryMessageRepository implements MessageRepository {
       }
     }
     
-    // Sort by creation date ascending (oldest first, newest last - natural chat flow)
-    conversationMessages.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
-    
-    // Apply pagination
-    return conversationMessages.slice(offset, offset + limit);
+    const compare = (a: Message, b: Message) => a.createdAt.getTime() - b.createdAt.getTime() || a.id - b.id;
+    const sorted = conversationMessages.filter(m => !before || compare(m, before) < 0).sort(compare);
+    if (recent) return sorted.reverse().slice(offset, offset + limit).reverse();
+    return sorted.slice(offset, offset + limit);
   }
 
   async save(message: Message): Promise<Message> {
@@ -52,11 +54,14 @@ export class MemoryMessageRepository implements MessageRepository {
     this.messages.delete(id);
   }
 
-  async getUnreadCount(_userId: number): Promise<number> {
-    // For memory repository, we'll implement a simplified version
-    // In real implementation, this would check read timestamps
-    // For testing, we'll just return 0
-    return 0;
+  async getUnreadCounts(userId: number): Promise<Map<number, number>> {
+    const counts = new Map<number, number>();
+    for (const conversation of await this.conversations?.findByParticipant(userId) ?? []) {
+      const unread = [...this.messages.values()].filter(message =>
+        message.conversationId === conversation.id && !conversation.hasRead(userId, message));
+      if (unread.length) counts.set(conversation.id, unread.length);
+    }
+    return counts;
   }
 
   // Helper methods for testing

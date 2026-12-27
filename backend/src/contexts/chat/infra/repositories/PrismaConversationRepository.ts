@@ -11,7 +11,7 @@ export class PrismaConversationRepository implements ConversationRepository {
       include: { 
         participants: {
           include: {
-            user: true
+            user: { select: { id: true, name: true, last_name: true, email: true, type: true } }
           }
         }
       },
@@ -30,7 +30,7 @@ export class PrismaConversationRepository implements ConversationRepository {
       include: { 
         participants: {
           include: {
-            user: true
+            user: { select: { id: true, name: true, last_name: true, email: true, type: true } }
           }
         }
       },
@@ -52,7 +52,7 @@ export class PrismaConversationRepository implements ConversationRepository {
       include: { 
         participants: {
           include: {
-            user: true
+            user: { select: { id: true, name: true, last_name: true, email: true, type: true } }
           }
         }
       },
@@ -71,7 +71,7 @@ export class PrismaConversationRepository implements ConversationRepository {
       include: { 
         participants: {
           include: {
-            user: true
+            user: { select: { id: true, name: true, last_name: true, email: true, type: true } }
           }
         }
       },
@@ -83,17 +83,19 @@ export class PrismaConversationRepository implements ConversationRepository {
     await this.prisma.conversation.delete({ where: { id } });
   }
 
-  async updateLastReadAt(conversationId: number, userId: number, timestamp: Date): Promise<void> {
-    await this.prisma.conversationParticipant.update({
+  async updateLastReadAt(conversationId: number, userId: number, timestamp: Date, messageId: number): Promise<void> {
+    // An older device or late response must never move the cursor backwards.
+    await this.prisma.conversationParticipant.updateMany({
       where: {
-        conversation_id_user_id: {
-          conversation_id: conversationId,
-          user_id: userId,
-        },
+        conversation_id: conversationId,
+        user_id: userId,
+        OR: [
+          { last_read_at: null },
+          { last_read_at: { lt: timestamp } },
+          { last_read_at: timestamp, last_read_message_id: { lt: messageId } },
+        ],
       },
-      data: {
-        last_read_at: timestamp,
-      },
+      data: { last_read_at: timestamp, last_read_message_id: messageId },
     });
   }
 }
