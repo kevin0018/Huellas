@@ -505,7 +505,20 @@
 
 @media (min-width: 60rem) {
   .care-pet-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
 
+@media (min-width: 64rem) {
+  .care-dashboard--split {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2.5rem;
+  }
+  .care-dashboard--split .care-family .care-section-heading > div { flex: 1 1 50%; }
+  .care-dashboard--split .care-pet-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .care-dashboard--split .care-agenda { border-top: 0; padding-top: 0; }
+  .care-dashboard--split .care-reminder-list { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (min-width: 60rem) and (min-height: 57rem) {
   .care-pet-card {
     grid-template-columns: minmax(0, 1fr) auto;
     gap: .625rem;

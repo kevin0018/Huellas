@@ -1,4 +1,15 @@
+import type { Page } from '@playwright/test';
 import { test, expect } from './fixtures';
+
+async function expectNoTrailingScroll(page: Page, lastRegion: string) {
+  await expect(page.getByRole('contentinfo')).toHaveCount(0);
+  await page.evaluate(() => document.fonts.ready);
+  const extraHeight = await page.getByRole('region', { name: lastRegion }).evaluate(section => {
+    const bottom = section.getBoundingClientRect().bottom + window.scrollY;
+    return document.documentElement.scrollHeight - Math.max(window.innerHeight, bottom);
+  });
+  expect(Math.abs(extraHeight)).toBeLessThanOrEqual(1);
+}
 
 for (const width of [375, 1440]) {
   test(`pet → health event → next care persists at ${width}px`, async ({ page, accounts }) => {
@@ -10,6 +21,19 @@ for (const width of [375, 1440]) {
     await page.getByLabel('Contraseña', { exact: true }).fill(account.password);
     await page.getByRole('button', { name: 'Iniciar Sesión', exact: true }).click();
     await expect(page).toHaveURL(/\/user-home$/);
+    await expect(page.getByRole('heading', { name: 'Todavía no tienes mascotas' })).toBeVisible();
+    await expectNoTrailingScroll(page, 'Siguientes cuidados');
+
+    if (width === 375) await page.getByRole('button', { name: 'Abrir menú' }).click();
+    await page.getByRole('link', { name: 'Buscar voluntarios' }).click();
+    await expect(page.getByRole('heading', { name: 'Tablón de ayuda' })).toBeVisible();
+    await page.getByRole('checkbox', { name: 'Mis anuncios' }).check();
+    await expect(page.getByText('Aún no tienes anuncios publicados', { exact: true })).toBeVisible();
+    await expectNoTrailingScroll(page, 'Anuncios de voluntariado');
+    expect(await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight)).toBe(true);
+
+    await page.getByRole('link', { name: 'Huellas, ir al inicio' }).click();
+    await expect(page.getByRole('heading', { name: 'Mis cartillas' })).toBeVisible();
     await page.getByRole('link', { name: 'Añadir mascota', exact: true }).click();
     await page.getByLabel(/^Nombre/).fill(petName);
     await page.locator('#type').selectOption('cat');
@@ -38,6 +62,7 @@ for (const width of [375, 1440]) {
     expect(overdue).toBeDefined();
 
     await page.getByRole('link', { name: 'Abrir cartilla', exact: true }).click();
+    await expect(page.getByRole('contentinfo')).toHaveCount(0);
     const bookName = page.getByText(petName, { exact: true });
     await expect(bookName).toBeVisible();
     expect(await bookName.evaluate(name => name.scrollWidth - name.clientWidth)).toBeLessThanOrEqual(0);

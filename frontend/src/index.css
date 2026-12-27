@@ -131,6 +131,11 @@ main {
   background-position: center top;
 }
 
+.private-overview {
+  min-height: calc(100dvh - var(--nav-height));
+  padding-block-end: env(safe-area-inset-bottom, 0px);
+}
+
 .dark main:where(:not(.record-page)) {
   --paper-wash: color-mix(in srgb, var(--color-paper) 54%, transparent);
   background-color: white;

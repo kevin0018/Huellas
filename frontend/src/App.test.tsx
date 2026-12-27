@@ -86,6 +86,7 @@ describe('application route loading', () => {
     localStorage.setItem('language', 'ca');
     const first = renderAt('/pets/9?source=bookmark');
     expect(await screen.findByRole('heading', { name: 'Miso' })).toBeInTheDocument();
+    expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Obre la cartilla' })).toHaveAttribute('href', '/pets/9/health');
     first.unmount();
 
@@ -114,6 +115,7 @@ describe('application route loading', () => {
     renderAt('/pets/9');
     expect(await screen.findByRole('heading', { name: 'Tu perfil' })).toBeInTheDocument();
     expect(window.location.pathname).toBe('/user-profile');
+    expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Miso' })).not.toBeInTheDocument();
     expect(fetchMock.mock.calls.every(([url]) => String(url).endsWith('/auth/profile'))).toBe(true);
   });

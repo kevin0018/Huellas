@@ -107,7 +107,7 @@ function UserHomeContent() {
 
   if (!user) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[var(--color-paper)] text-[var(--color-ink)]" role="status" aria-live="polite">
+      <div className="flex min-h-[calc(100dvh-var(--nav-height))] items-center justify-center bg-[var(--color-paper)] text-[var(--color-ink)]" role="status" aria-live="polite">
         <span className="text-lg">{translate("loading")}</span>
       </div>
     );
@@ -115,7 +115,7 @@ function UserHomeContent() {
 
   return (
     <>
-      <main className="care-page">
+      <main className="care-page private-overview">
         <div className="care-shell">
           <header className="care-hero care-hero--dashboard">
             <div className="care-hero__copy">
@@ -152,7 +152,7 @@ function UserHomeContent() {
             emptyTitle=""
             onRetry={() => setReloadVersion((current) => current + 1)}
           >
-            <div className="care-dashboard">
+            <div className={pets.length <= 2 ? 'care-dashboard care-dashboard--split' : 'care-dashboard'}>
               <section className="care-family" aria-labelledby="pets-title">
                 <div className="care-section-heading">
                   <div>

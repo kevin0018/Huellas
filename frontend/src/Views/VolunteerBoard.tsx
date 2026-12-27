@@ -101,7 +101,7 @@ function VolunteerBoard() {
 
   return (
     <>
-      <main className="workspace-page">
+      <main className="workspace-page private-overview">
         <div className="workspace-shell">
           <header className="workspace-header workspace-header--primary">
             <div className="workspace-header__copy">
