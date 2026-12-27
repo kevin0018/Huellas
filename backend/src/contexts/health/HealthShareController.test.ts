@@ -9,10 +9,13 @@ describe('parseSummaryOptions', () => {
   });
 
   it('rejects an inverted period', () => {
-    expect(() => parseSummaryOptions({ periodFrom: '2027-01-01', periodTo: '2026-01-01' })).toThrow('Invalid period');
+    expect(() => parseSummaryOptions({ sections: ['events'], periodFrom: '2027-01-01', periodTo: '2026-01-01' })).toThrow('Invalid period');
   });
 
-  it('rejects an empty section selection', () => {
-    expect(() => parseSummaryOptions({ sections: ['unknown'] })).toThrow('Select at least one');
+  it.each([
+    {}, { sections: null }, { sections: 'identity' }, { sections: [] }, { sections: ['unknown'] },
+    { sections: ['identity', 'unknown'] }, { sections: ['events', 1] }, { sections: ['critical', 'critical'] },
+  ])('rejects missing or invalid consent %j', (body) => {
+    expect(() => parseSummaryOptions(body)).toThrow('Select at least one');
   });
 });

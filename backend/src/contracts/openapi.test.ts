@@ -28,6 +28,7 @@ const requiredOperations: ReadonlyArray<readonly [string, HttpMethod]> = [
   ['/health-events/{eventId}', 'put'],
   ['/pets/{petId}/health-documents', 'post'],
   ['/health-documents/{documentId}', 'get'],
+  ['/pets/{petId}/health-export', 'post'],
   ['/pets/{petId}/health-shares', 'post'],
   ['/shared-health/{token}', 'get'],
   ['/health-shares/{shareId}', 'delete'],
@@ -136,6 +137,17 @@ describe('core OpenAPI contract', () => {
     expect(validatesSchema('CreateAppointmentRequest', { ...create, status: 'completed' })).toBe(false);
     expect(validatesSchema('Appointment', { id: 9, ...create })).toBe(false);
     expect(validatesSchema('Appointment', { id: 9, ...create, status: 'scheduled' })).toBe(true);
+  });
+
+  it('requires explicit sections for downloads and live shares', () => {
+    for (const path of ['/pets/{petId}/health-export', '/pets/{petId}/health-shares'] as const) {
+      expect(openApiDocument.paths[path].post.requestBody.required).toBe(true);
+    }
+    for (const schema of ['HealthSummaryOptions', 'CreateHealthShareRequest'] as const) {
+      expect(validatesSchema(schema, {})).toBe(false);
+      expect(validatesSchema(schema, { sections: ['events', 'unknown'] })).toBe(false);
+      expect(validatesSchema(schema, { sections: ['events'], periodFrom: '2026-01-01T00:00:00.000Z' })).toBe(true);
+    }
   });
 
   it('keeps immutable health-event linkage out of updates', () => {

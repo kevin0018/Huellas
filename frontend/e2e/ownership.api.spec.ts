@@ -54,10 +54,24 @@ test('HTTP ownership protects pets, events, documents, appointments and reminder
 test('public health shares expose selected sections only and become unavailable after owner revocation', async ({ accounts, playwright }) => {
   const owner = await accounts.create();
   const stranger = await accounts.create();
-  const pet = await createPet(owner.api, { allergies: 'Private allergy' });
+  const pet = await createPet(owner.api, { microchipCode: 'Chip-123', allergies: 'Private allergy', notes: 'Private pet notes' });
+  for (const endpoint of ['health-shares', 'health-export']) {
+    const path = `pets/${pet.id}/${endpoint}`;
+    const denied = await stranger.api.post(path, { data: { sections: ['identity'] } });
+    expect(denied.status()).toBe(403);
+    expect(denied.headers()['cache-control']).toBe('private, no-store');
+    for (const data of [{}, { sections: 'identity' }, { sections: [] }, { sections: ['events', 'invalid'] }]) {
+      expect((await owner.api.post(path, { data })).status()).toBe(400);
+    }
+  }
+  expect(await (await owner.api.get(`pets/${pet.id}/health-shares`)).json()).toEqual([]);
   const shareResponse = await owner.api.post(`pets/${pet.id}/health-shares`, { data: { sections: ['identity'], expiresInHours: 1 } });
   expect(shareResponse.status()).toBe(201);
+  expect(shareResponse.headers()['cache-control']).toBe('private, no-store');
   const share = await shareResponse.json();
+  const list = await owner.api.get(`pets/${pet.id}/health-shares`);
+  expect(list.headers()['cache-control']).toBe('private, no-store');
+  expect(await list.json()).toEqual([{ id: share.id, createdAt: expect.any(String), expiresAt: share.expiresAt, revokedAt: null }]);
   const anonymous = await playwright.request.newContext({ baseURL: apiURL });
   try {
     const published = await anonymous.get(`shared-health/${share.token}`);
@@ -65,10 +79,54 @@ test('public health shares expose selected sections only and become unavailable 
     expect(published.headers()['cache-control']).toBe('private, no-store');
     const html = await published.text();
     expect(html).toContain('Miso E2E');
+    expect(html).toContain('Chip-123');
     expect(html).not.toContain('Private allergy');
+    expect(html).not.toContain('E2E Owner');
     expect((await stranger.api.delete(`health-shares/${share.id}`)).status()).toBe(404);
     expect((await anonymous.get(`shared-health/${share.token}`)).status()).toBe(200);
     expect((await owner.api.delete(`health-shares/${share.id}`)).status()).toBe(204);
-    expect((await anonymous.get(`shared-health/${share.token}`)).status()).toBe(404);
+    const revoked = await anonymous.get(`shared-health/${share.token}`);
+    expect(revoked.status()).toBe(404);
+    expect(revoked.headers()['cache-control']).toBe('private, no-store');
+    expect(await revoked.text()).not.toContain(pet.name);
+
+    await test.step('omit identity, unrelated records and withdrawn data from a live link', async () => {
+      const path = `pets/${pet.id}`;
+      const event = await owner.api.post(`${path}/health-events`, { data: { ...eventInput, notes: 'Test <note>' } });
+      expect(event.status()).toBe(201);
+      const { id } = await event.json();
+      const attachment = await owner.api.post(`${path}/health-documents`, { data: {
+        fileName: 'Private.pdf', mimeType: 'application/pdf', contentBase64: Buffer.from('%PDF-1.4\nPrivate report').toString('base64'), healthEventId: id,
+      } });
+      expect(attachment.status()).toBe(201);
+      for (const data of [
+        { ...eventInput, title: 'Outside period', occurredAt: '2026-01-09T23:59:59.999Z' },
+        { ...eventInput, title: 'Future visit', occurredAt: '2026-01-11T00:00:00.000Z' },
+        { ...eventInput, title: 'Private vaccine', type: 'VACCINATION' },
+      ]) expect((await owner.api.post(`${path}/health-events`, { data })).status()).toBe(201);
+      const data = { sections: ['critical', 'events'], periodFrom: '2026-01-10T00:00:00.000Z', periodTo: '2026-01-10T23:59:59.999Z' };
+      const download = await owner.api.post(`${path}/health-export`, { data });
+      expect(download.status()).toBe(200);
+      expect(download.headers()['cache-control']).toBe('private, no-store');
+      const html = await download.text();
+      for (const value of ['Private allergy', eventInput.title, 'Test &lt;note&gt;']) expect(html).toContain(value);
+      for (const value of [pet.name, 'Chip-123', 'E2E Owner', owner.email, 'Private pet notes', 'Private.pdf', 'Outside period', 'Future visit', 'Private vaccine']) {
+        expect(html).not.toContain(value);
+      }
+      const vaccines = await owner.api.post(`${path}/health-export`, { data: { sections: ['vaccinations'] } });
+      expect(await vaccines.text()).toContain('Private vaccine');
+      expect(await vaccines.text()).not.toContain(eventInput.title);
+      const created = await owner.api.post(`${path}/health-shares`, { data });
+      expect(created.status()).toBe(201);
+      const url = `shared-health/${(await created.json()).token}`;
+      expect(await (await anonymous.get(url)).text()).toBe(html);
+      expect((await owner.api.delete(`health-events/${id}`)).ok()).toBe(true);
+      expect((await owner.api.patch(path, { data: { allergies: null } })).ok()).toBe(true);
+      const updated = await anonymous.get(url);
+      expect(updated.status()).toBe(200);
+      expect(await updated.text()).not.toMatch(/Private allergy|E2E annual checkup|Test &lt;note&gt;/);
+      expect((await owner.api.delete(path)).ok()).toBe(true);
+      expect((await anonymous.get(url)).status()).toBe(404);
+    });
   } finally { await anonymous.dispose(); }
 });
