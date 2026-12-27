@@ -6,6 +6,7 @@ import AppointmentModal from '../Components/AppointmentModal';
 import { AppointmentStatus, type Appointment } from '../modules/appointment/domain/Appointment.js';
 import { useAppointments, type SaveAppointment } from '../features/appointments/useAppointments.js';
 import { AsyncContent } from '../shared/ui/AsyncContent.js';
+import { DeleteDialog } from '../shared/ui/DeleteDialog';
 import { useTranslation } from '../i18n/hooks/hook.js';
 
 function AddIcon() {
@@ -21,6 +22,7 @@ function AppointmentsView() {
   const { appointments, pets, loading, actionLoading, error, clearError, reload, save, remove, petById } = useAppointments();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingAppointment, setEditingAppointment] = useState<Appointment | undefined>();
+  const [deleting, setDeleting] = useState<Appointment | undefined>();
 
   const handleSaveAppointment = async (appointmentData: SaveAppointment) => {
     try {
@@ -39,10 +41,6 @@ function AppointmentsView() {
   };
 
   const handleDeleteAppointment = async (appointmentId: number) => {
-    if (!confirm(translate('confirmDeleteAppointment'))) {
-      return;
-    }
-
     try {
       await remove(appointmentId);
     } catch {
@@ -135,7 +133,7 @@ function AppointmentsView() {
                           appointment={appointment}
                           emphasis={index === 0}
                           key={appointment.id}
-                          onDelete={handleDeleteAppointment}
+                          onDelete={() => setDeleting(appointment)}
                           onEdit={handleEditAppointment}
                           pet={petById(appointment.petId)}
                         />
@@ -164,7 +162,7 @@ function AppointmentsView() {
                           actionsDisabled={actionLoading}
                           appointment={appointment}
                           key={appointment.id}
-                          onDelete={handleDeleteAppointment}
+                          onDelete={() => setDeleting(appointment)}
                           onEdit={handleEditAppointment}
                           pet={petById(appointment.petId)}
                         />
@@ -177,6 +175,8 @@ function AppointmentsView() {
           </div>
         </div>
 
+        {deleting && <DeleteDialog title={translate('confirmDeleteAppointment')} description={petById(deleting.petId)?.name}
+          onClose={() => setDeleting(undefined)} onConfirm={() => handleDeleteAppointment(deleting.id)} />}
         <AppointmentModal
           appointment={editingAppointment}
           error={error ?? undefined}

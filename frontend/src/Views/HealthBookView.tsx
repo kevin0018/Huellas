@@ -8,6 +8,7 @@ import { applicationServices } from '../composition/applicationServices.js';
 import { healthEventTypes, type HealthEvent, type HealthEventDraft, type HealthEventType } from '../modules/health/HealthEvent.js';
 import { HealthSummaryPanel } from '../features/health/HealthSummaryPanel.js';
 import { AsyncContent } from '../shared/ui/AsyncContent.js';
+import { DeleteDialog } from '../shared/ui/DeleteDialog';
 import { healthEventTranslationKeys } from '../features/health/healthEventPresentation.js';
 import { useTranslation } from '../i18n/hooks/hook.js';
 import { localeByLanguage } from '../i18n/locale.js';
@@ -31,6 +32,7 @@ export default function HealthBookView() {
   const [filter, setFilter] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [editingEventId, setEditingEventId] = useState<number | null>(null);
+  const [deleting, setDeleting] = useState<HealthEvent | undefined>();
   const [saving, setSaving] = useState(false);
   const [type, setType] = useState<HealthEventType>('GENERAL_CHECKUP');
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
@@ -126,7 +128,6 @@ export default function HealthBookView() {
   };
 
   const remove = async (id: number) => {
-    if (!window.confirm(translate('confirmDeleteHealthEvent'))) return;
     try {
       await repository.delete(id);
       invalidate();
@@ -210,13 +211,15 @@ export default function HealthBookView() {
             <HealthTimeline
               groupedEvents={groupedEvents}
               onEdit={startEditing}
-              onRemove={remove}
+              onRemove={id => setDeleting(events.find(event => event.id === id))}
               onUpload={uploadDocument}
               onDownload={document => void runDocumentAction(() => repository.downloadDocument(document), 'downloadHealthDocumentError')}
               onDeleteDocument={deleteDocument}
             />
           </div>
         </AsyncContent>
+        {deleting && <DeleteDialog title={deleting.title} description={translate('confirmDeleteHealthEvent')}
+          onClose={() => setDeleting(undefined)} onConfirm={() => remove(deleting.id)} />}
       </section>
   );
 }

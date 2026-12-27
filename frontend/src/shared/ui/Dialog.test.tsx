@@ -56,6 +56,31 @@ describe('Dialog', () => {
     expect(screen.getByRole('button', { name: 'Cerrar' })).toHaveAttribute('type', 'button');
   });
 
+  it('honors explicit initial focus and focuses the first editable error after submission', async () => {
+    function FormDialog() {
+      const [invalid, setInvalid] = useState(false);
+      return (
+        <Dialog isOpen onClose={vi.fn()} title="Nueva cita">
+          <form onSubmit={(event) => {
+            event.preventDefault();
+            setInvalid(true);
+          }}>
+            <input aria-label="Animal" aria-invalid={invalid} disabled />
+            <input aria-label="Fecha" aria-invalid={invalid} />
+            <input aria-label="Hora" aria-invalid={invalid} data-dialog-initial-focus />
+            <button type="submit">Guardar</button>
+          </form>
+        </Dialog>
+      );
+    }
+
+    const user = userEvent.setup();
+    render(<FormDialog />);
+    expect(screen.getByRole('textbox', { name: 'Hora' })).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+    expect(screen.getByRole('textbox', { name: 'Fecha' })).toHaveFocus();
+  });
+
   it('closes on cancel and restores focus to the opener', async () => {
     const user = userEvent.setup();
     render(<DialogHarness />);

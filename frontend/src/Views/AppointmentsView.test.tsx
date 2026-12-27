@@ -2,7 +2,7 @@
 
 import '@testing-library/jest-dom/vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import AppointmentsView from './AppointmentsView';
 import { AppointmentReason, AppointmentStatus, type Appointment } from '../modules/appointment/domain/Appointment';
 import { PetSize, PetType, Sex, type Pet } from '../modules/pet/domain/Pet';
@@ -68,6 +68,23 @@ beforeEach(() => {
 });
 
 describe('AppointmentsView', () => {
+  it('identifies the pet and requires confirmation before deleting the chosen appointment', async () => {
+    HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); };
+    HTMLDialogElement.prototype.close = function () { this.removeAttribute('open'); };
+    render(<LanguageProvider><AppointmentsView /></LanguageProvider>);
+    const { remove } = useAppointmentsMock.mock.results.at(-1)!.value;
+    const upcoming = screen.getByRole('region', { name: 'Próximas citas' });
+    const trigger = within(upcoming).getByRole('button', { name: 'Eliminar cita de Luna' });
+    fireEvent.click(trigger);
+    expect(screen.getByRole('dialog')).toHaveAccessibleDescription('Luna');
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(remove).not.toHaveBeenCalled();
+    fireEvent.click(trigger);
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Borrar' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(remove).toHaveBeenCalledWith(2);
+  });
+
   it('separates upcoming appointments from history in chronological order', async () => {
     const { container } = render(<LanguageProvider><AppointmentsView /></LanguageProvider>);
 

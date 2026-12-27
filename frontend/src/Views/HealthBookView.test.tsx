@@ -153,6 +153,24 @@ describe('HealthBookView', () => {
     await waitFor(async () => expectNoCriticalAccessibilityViolations(container));
   });
 
+  it('names the event and keeps its documents until deletion is confirmed', async () => {
+    renderView();
+    fireEvent.click(await screen.findByRole('button', { name: 'Revisión anual' }));
+    const remove = screen.getByRole('button', { name: 'Eliminar evento' });
+    remove.focus();
+    fireEvent.click(remove);
+    const dialog = screen.getByRole('dialog', { name: 'Revisión anual' });
+    expect(dialog).toHaveAccessibleDescription(/documentos/);
+    expect(within(dialog).getByRole('button', { name: 'Cancelar' })).toHaveFocus();
+    fireEvent(dialog, new Event('cancel'));
+    expect(remove).toHaveFocus();
+    expect(services.healthEvents.delete).not.toHaveBeenCalled();
+    fireEvent.click(remove);
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Borrar' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Revisión anual' })).toBeNull());
+    expect(services.healthEvents.delete).toHaveBeenCalledWith(events[0].id);
+  });
+
   it('edits owner-reported events while keeping verified sources read-only', async () => {
     renderView();
 
