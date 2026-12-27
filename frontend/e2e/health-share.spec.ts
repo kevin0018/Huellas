@@ -22,6 +22,8 @@ test('review, download, share and revoke just one day of vaccines from the healt
   await page.getByRole('button', { name: 'Iniciar Sesión', exact: true }).click();
   await expect(page).toHaveURL(/\/user-home$/);
   await page.goto(`/${petPath}/health`);
+  const share = page.getByRole('button', { name: /^Compartir/ });
+  await share.click();
   const preview = page.getByRole('button', { name: 'Vista previa del enlace' });
   await expect(preview).toBeDisabled();
   await page.getByRole('checkbox', { name: 'Vacunas' }).check();
@@ -56,6 +58,7 @@ test('review, download, share and revoke just one day of vaccines from the healt
   await expect(recipient.locator('body')).not.toContainText(/Miso E2E|E2E Owner|Private allergy|Earlier dose|Later dose/);
 
   await page.reload();
+  await share.click();
   const revoke = page.getByRole('button', { name: 'Revocar enlace' });
   await expect(revoke).toBeVisible();
   await expect(link).toHaveCount(0);

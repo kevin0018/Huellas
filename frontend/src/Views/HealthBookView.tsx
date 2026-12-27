@@ -4,13 +4,16 @@ import type { TranslationKey } from '../i18n/dictionary';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeftIcon } from '../Components/GoBackButton';
-import { getPetImageUrl } from '../Components/pet/petImage';
+import { petTypeTranslationKeys } from '../features/pets/petPresentation';
+import { BookPortrait } from '../features/health/BookPortrait';
+import { HealthTimeline } from '../features/health/HealthTimeline';
+import '../Styles/healthBook.css';
 import { applicationServices } from '../composition/applicationServices.js';
 import { healthEventTypes, type HealthEvent, type HealthEventDraft, type HealthEventType } from '../modules/health/HealthEvent.js';
 import type { Pet } from '../modules/pet/domain/Pet.js';
 import { HealthSummaryPanel } from '../features/health/HealthSummaryPanel.js';
 import { AsyncContent } from '../shared/ui/AsyncContent.js';
-import { healthEventEditRestrictionKey, healthEventTranslationKeys } from '../features/health/healthEventPresentation.js';
+import { healthEventTranslationKeys } from '../features/health/healthEventPresentation.js';
 import { useTranslation } from '../i18n/hooks/hook.js';
 import { localeByLanguage } from '../i18n/locale.js';
 
@@ -18,10 +21,13 @@ const repository = applicationServices.healthEvents;
 const petRepository = applicationServices.pets;
 const dosageTypes = new Set<HealthEventType>(['VACCINATION', 'MEDICATION', 'TREATMENT']);
 
-function localTimestamp(date: string) { return new Date(`${date}T12:00:00`).toISOString(); }
-function formatDate(date: string, locale: string) {
-  return new Date(date).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' });
+function speciesLabel(pet: Pet): TranslationKey {
+  if (pet.sex === 'female' && pet.type === 'cat') return 'femaleCat';
+  if (pet.sex === 'female' && pet.type === 'dog') return 'femaleDog';
+  return petTypeTranslationKeys[pet.type];
 }
+
+function localTimestamp(date: string) { return new Date(`${date}T12:00:00`).toISOString(); }
 function openDatePicker(event: React.MouseEvent<HTMLInputElement>) {
   try { event.currentTarget.showPicker?.(); }
   catch { event.currentTarget.focus(); }
@@ -35,6 +41,7 @@ export default function HealthBookView() {
   const [events, setEvents] = useState<HealthEvent[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<LocalizedMessage>('');
+  const [filter, setFilter] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [editingEventId, setEditingEventId] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
@@ -68,17 +75,23 @@ export default function HealthBookView() {
 
   useEffect(() => { void load(); }, [load]);
   useEffect(() => {
-    if (showForm && editingEventId !== null) eventFormRef.current?.scrollIntoView?.({ block: 'start' });
+    if (showForm && editingEventId !== null) {
+      eventFormRef.current?.scrollIntoView?.({ block: 'start' });
+      eventFormRef.current?.querySelector<HTMLInputElement>('#health-event-title')?.focus({ preventScroll: true });
+    }
   }, [editingEventId, showForm]);
 
-  const groupedEvents = useMemo(() => Array.from([...events]
+  const availableTypes = useMemo(() => healthEventTypes.filter(type => events.some(event => event.type === type)), [events]);
+  const activeFilter = availableTypes.find(type => type === filter);
+  const visibleEvents = useMemo(() => activeFilter ? events.filter(event => event.type === activeFilter) : events, [activeFilter, events]);
+  const groupedEvents = useMemo(() => Array.from([...visibleEvents]
     .sort((a, b) => new Date(b.occurredAt).getTime() - new Date(a.occurredAt).getTime())
     .reduce<Map<string, HealthEvent[]>>((groups, event) => {
       const year = new Date(event.occurredAt).getFullYear().toString();
       groups.set(year, [...(groups.get(year) || []), event]);
       return groups;
-    }, new Map())), [events]);
-  const documentCount = useMemo(() => events.reduce((total, event) => total + (event.attachments?.length || 0), 0), [events]);
+    }, new Map())), [visibleEvents]);
+  const documentCount = useMemo(() => visibleEvents.reduce((total, event) => total + (event.attachments?.length || 0), 0), [visibleEvents]);
 
   const clearEventFields = () => {
     setType('GENERAL_CHECKUP');
@@ -124,6 +137,7 @@ export default function HealthBookView() {
       setSaving(true); setError('');
       if (editingEventId === null) await repository.create(petId, draft);
       else await repository.update(editingEventId, draft);
+      setFilter('');
       closeEventForm();
       await load();
     } catch (caught) { setError(messageFromError(caught, 'saveHealthEventError')); }
@@ -134,6 +148,7 @@ export default function HealthBookView() {
     if (!window.confirm(translate('confirmDeleteHealthEvent'))) return;
     try {
       await repository.delete(id);
+      if (visibleEvents.length === 1) setFilter('');
       setEvents((current) => current.filter((event) => event.id !== id));
     } catch (caught) { setError(messageFromError(caught, 'deleteHealthEventError')); }
   };
@@ -142,13 +157,19 @@ export default function HealthBookView() {
     if (!file) return;
     try {
       if (file.size > 5 * 1024 * 1024) throw new LocalizedError('healthFileTooLarge');
-      await repository.uploadDocument(petId, healthEventId, file);
-      await load();
+      const document = await repository.uploadDocument(petId, healthEventId, file);
+      setEvents(current => current.map(event => event.id === healthEventId
+        ? { ...event, attachments: [...event.attachments, document] }
+        : event));
     } catch (caught) { setError(messageFromError(caught, 'uploadHealthDocumentError')); }
   };
   const deleteDocument = async (id: number) => {
-    try { await repository.deleteDocument(id); await load(); }
-    catch (caught) { setError(messageFromError(caught, 'deleteHealthDocumentError')); }
+    try {
+      await repository.deleteDocument(id);
+      setEvents(current => current.map(event => ({
+        ...event, attachments: event.attachments.filter(document => document.id !== id),
+      })));
+    } catch (caught) { setError(messageFromError(caught, 'deleteHealthDocumentError')); }
   };
 
   const runDocumentAction = async (action: () => Promise<void>, fallback: TranslationKey) => {
@@ -156,34 +177,46 @@ export default function HealthBookView() {
     catch (caught) { setError(messageFromError(caught, fallback)); }
   };
 
-  return <>
-    <main className="care-page">
-      <div className="care-shell">
-        <header className="care-hero care-hero--pet">
-          <div className="care-hero__copy">
-            <nav aria-label={translate('breadcrumbNavigation')}>
-              <Link className="care-hero__back" to="/user-home">
-                <ArrowLeftIcon className="size-4" /> {translate('yourPets')}
-              </Link>
-            </nav>
-            <h1 className="care-hero__title">{translate('healthBookTitle')}</h1>
-            <p className="care-hero__description">
-              {pet ? translate('healthBookDescriptionForPet', { pet: pet.name }) : translate('healthBookDescription')}
-            </p>
-          </div>
-          {pet && <span aria-hidden="true" className="care-hero__portrait">
-            <img alt="" className="size-full object-cover" height="128" src={getPetImageUrl(pet)} width="128" />
-          </span>}
-          <div className="care-hero__actions">
-            <button aria-controls="health-event-form" aria-expanded={showForm} className="ui-button whitespace-nowrap" onClick={showForm ? closeEventForm : startCreating} type="button">
-              <span aria-hidden="true">{showForm ? '×' : '+'}</span>{showForm ? (editingEventId === null ? translate('closeHealthForm') : translate('cancelHealthEdit')) : translate('addHealthEvent')}
-            </button>
-          </div>
-        </header>
-        {pet && <PetBookNavigation petId={pet.id} />}
+  return (
+    <main className="record-page">
+      <header className="record-cover">
+        <div className="book-cover">
+          <Link className="record-back" to="/user-home">
+            <ArrowLeftIcon /> {translate('yourPets')}
+          </Link>
+          <h1 className="record-title">{translate('healthBookTitle')}</h1>
+          {pet && <>
+            <div className="book-pet">
+              <BookPortrait pet={pet} />
+              <div>
+                <p className="book-name">{pet.name}</p>
+                <p>{translate(speciesLabel(pet))} · {translate('petBorn', {
+                  date: new Date(pet.birthDate).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }),
+                })}</p>
+              </div>
+            </div>
+            <PetBookNavigation petId={pet.id} compact />
+          </>}
+        </div>
+      </header>
 
-        {showForm && <form className="grid scroll-mt-24 gap-5 rounded-[var(--radius-card)] border border-[var(--color-rule-strong)] bg-[var(--color-surface-raised)] p-5 shadow-[var(--shadow-card)] sm:p-6" id="health-event-form" onSubmit={submit} ref={eventFormRef}>
-          <div><h2 className="font-nunito text-xl font-bold tracking-normal">{editingEventId === null ? translate('newHealthEvent') : translate('editHealthEvent')}</h2><p className="mt-1 max-w-[65ch] text-sm text-[var(--color-muted)]">{editingEventId === null ? translate('newHealthEventDescription') : translate('editHealthEventDescription')}</p></div>
+      <section className="record-content book-history" aria-labelledby="timeline-title">
+        <div className="book-toolbar">
+          <div className="book-heading">
+            <h2 id="timeline-title">{translate('healthHistory')}</h2>
+            {!loading && !error && <p aria-live="polite">
+              {translate(visibleEvents.length === 1 ? 'healthEventCountOne' : 'healthEventCountMany', { count: visibleEvents.length })} · {translate(documentCount === 1 ? 'healthDocumentCountOne' : 'healthDocumentCountMany', { count: documentCount })}
+            </p>}
+          </div>
+          {pet?.id === petId && <HealthSummaryPanel key={petId} petId={petId} filtered={!!activeFilter} onDateClick={openDatePicker} />}
+          <button aria-controls={showForm ? 'health-event-form' : undefined} aria-expanded={showForm} className="ui-button book-add" onClick={showForm ? closeEventForm : startCreating} type="button">
+            <span aria-hidden="true">{showForm ? '×' : '+'}</span>
+            {showForm ? (editingEventId === null ? translate('closeHealthForm') : translate('cancelHealthEdit')) : translate('addHealthEvent')}
+          </button>
+        </div>
+
+        {showForm && <form className="book-form grid scroll-mt-24 gap-5" id="health-event-form" onSubmit={submit} ref={eventFormRef}>
+          <div><h2 className="book-subtitle">{editingEventId === null ? translate('newHealthEvent') : translate('editHealthEvent')}</h2><p className="mt-1 max-w-[65ch] text-sm text-[var(--color-muted)]">{editingEventId === null ? translate('newHealthEventDescription') : translate('editHealthEventDescription')}</p></div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="form-field"><label className="form-label" htmlFor="health-event-type">{translate('healthType')}</label><select className="form-control" id="health-event-type" value={type} onChange={(event) => setType(event.target.value as HealthEventType)}>{healthEventTypes.map((value) => <option key={value} value={value}>{translate(healthEventTranslationKeys[value])}</option>)}</select></div>
             <div className="form-field"><label className="form-label" htmlFor="health-event-date">{translate('healthDate')}</label><input className="form-control" id="health-event-date" required type="date" lang={locale} value={date} onChange={(event) => setDate(event.target.value)} onClick={openDatePicker} /></div>
@@ -195,63 +228,34 @@ export default function HealthBookView() {
             {dosageTypes.has(type) && <div className="form-field"><label className="form-label" htmlFor="health-event-expiry">{translate('healthExpiry')} <span className="form-label__optional">({translate('optional')})</span></label><input className="form-control" id="health-event-expiry" type="date" lang={locale} value={expiresAt} onChange={(event) => setExpiresAt(event.target.value)} onClick={openDatePicker} /></div>}
             <div className="form-field sm:col-span-2"><label className="form-label" htmlFor="health-event-notes">{translate('healthNotes')} <span className="form-label__optional">({translate('optional')})</span></label><textarea className="form-control" id="health-event-notes" maxLength={5000} rows={3} value={notes} onChange={(event) => setNotes(event.target.value)} /></div>
           </div>
-          <div className="flex flex-wrap-reverse justify-end gap-3 border-t border-[var(--color-rule)] pt-5">
+          <div className="flex flex-wrap-reverse justify-end gap-3">
             <button className="ui-button ui-button--secondary" disabled={saving} onClick={closeEventForm} type="button">{translate('cancel')}</button>
             <button aria-busy={saving || undefined} className="ui-button" disabled={saving} type="submit">{saving && <span aria-hidden="true" className="ui-spinner" />}{saving ? translate('saving') : (editingEventId === null ? translate('saveHealthEvent') : translate('saveChanges'))}</button>
           </div>
         </form>}
 
-        <div className="care-book">
-          <section aria-labelledby="timeline-title" className="min-w-0">
-            <div className="care-section-heading care-history-heading">
-              <div><h2 className="care-section-title" id="timeline-title">{translate('healthHistory')}</h2><p className="care-section-description">{translate('healthHistoryDescription')}</p></div>
-              {!loading && !error && <p className="care-history-count">{translate(events.length === 1 ? 'healthEventCountOne' : 'healthEventCountMany', { count: events.length })} · {translate(documentCount === 1 ? 'healthDocumentCountOne' : 'healthDocumentCountMany', { count: documentCount })}</p>}
-            </div>
-            <AsyncContent empty={events.length === 0} emptyDescription={translate('noHealthEventsDescription')} emptyTitle={translate('noHealthEventsTitle')} error={translateMessage(error, translate)} loading={loading} loadingLabel={translate('loadingHealthHistory')} onRetry={load}>
-              <div className="care-timeline">
-                {groupedEvents.map(([year, yearEvents]) => <section aria-labelledby={`health-year-${year}`} className="care-timeline__year" key={year}>
-                  <h3 className="care-timeline__year-label" id={`health-year-${year}`}>{year}</h3>
-                  <div className="care-timeline__entries">
-                    {yearEvents.map((healthEvent) => <article className="care-entry" key={healthEvent.id}>
-                      <div className="flex min-w-0 flex-wrap items-start justify-between gap-3"><div className="min-w-0">
-                        <div className="care-entry__meta">
-                          <time dateTime={healthEvent.occurredAt}>{formatDate(healthEvent.occurredAt, locale)}</time>
-                          <span>{translate(healthEventTranslationKeys[healthEvent.type])}</span>
-                        </div>
-                        <h4 className="mt-1 break-words font-nunito text-xl font-bold tracking-normal">{healthEvent.title}</h4>
-                        <p className="mt-1 text-sm text-[var(--color-muted)]">{healthEvent.provider || translate('recordedAtHome')}</p>
-                      </div><span className="care-status" data-status={healthEvent.verification === 'VERIFIED' ? 'DONE' : 'ALL'}>{healthEvent.verification === 'VERIFIED' ? translate('healthVerified') : translate('healthOwnerReported')}</span></div>
-                      {(healthEvent.result || healthEvent.dose || healthEvent.lotNumber || healthEvent.expiresAt) && <dl className="mt-5 grid gap-x-5 gap-y-3 border-y border-[var(--color-rule)] py-4 text-sm sm:grid-cols-2">
-                        {healthEvent.result && <div><dt className="font-bold text-[var(--color-muted)]">{translate('healthResult')}</dt><dd className="mt-1 break-words">{healthEvent.result}</dd></div>}
-                        {healthEvent.dose && <div><dt className="font-bold text-[var(--color-muted)]">{translate('healthDose')}</dt><dd className="mt-1 break-words">{healthEvent.dose}</dd></div>}
-                        {healthEvent.lotNumber && <div><dt className="font-bold text-[var(--color-muted)]">{translate('healthLot')}</dt><dd className="mt-1 break-words">{healthEvent.lotNumber}</dd></div>}
-                        {healthEvent.expiresAt && <div><dt className="font-bold text-[var(--color-muted)]">{translate('healthExpiry')}</dt><dd className="mt-1">{formatDate(healthEvent.expiresAt, locale)}</dd></div>}
-                      </dl>}
-                      {healthEvent.notes && <p className="mt-4 whitespace-pre-wrap break-words text-sm leading-6 text-[var(--color-ink-soft)]">{healthEvent.notes}</p>}
-                      <div className="mt-5 border-t border-[var(--color-rule)] pt-5"><p className="text-sm font-bold">{translate('privateDocuments')}</p>
-                        {(healthEvent.attachments || []).length > 0 && <ul className="mt-3 grid gap-2">{healthEvent.attachments.map((document) => <li className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-[var(--radius-control)] bg-[var(--color-paper-2)] px-3 py-2" key={document.id}>
-                          <button className="ui-hover-accent min-h-11 min-w-0 break-all text-left text-sm font-bold text-[var(--color-accent)]" onClick={() => void runDocumentAction(() => repository.downloadDocument(document), 'downloadHealthDocumentError')} type="button">{document.fileName}</button>
-                          <button aria-label={translate('deleteNamedDocument', { name: document.fileName })} className="min-h-11 rounded-[var(--radius-control)] px-3 text-sm font-bold text-[var(--color-error)] hover:bg-[var(--color-error-soft)] active:bg-[var(--color-error-soft)]" onClick={() => void deleteDocument(document.id)} type="button">{translate('remove')}</button>
-                        </li>)}</ul>}
-                        <label className="ui-button ui-button--secondary mt-3 cursor-pointer">{translate('attachHealthDocument')}<input accept="application/pdf,image/jpeg,image/png,image/webp" className="sr-only" onChange={(input) => { void uploadDocument(healthEvent.id, input.target.files?.[0]); input.target.value = ''; }} type="file" /></label>
-                        <p className="mt-2 text-xs leading-5 text-[var(--color-muted)]">{translate('healthDocumentRules')}</p>
-                      </div>
-                      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-                        {healthEventEditRestrictionKey(healthEvent)
-                          ? <p className="text-xs font-semibold text-[var(--color-muted)]">{translate('readOnly')} · {translate(healthEventEditRestrictionKey(healthEvent)!)}</p>
-                          : <button aria-label={translate('editNamedHealthEvent', { title: healthEvent.title })} className="ui-button ui-button--secondary" onClick={() => startEditing(healthEvent)} type="button">{translate('editHealthEvent')}</button>}
-                        <button className="min-h-11 rounded-[var(--radius-control)] px-2 text-sm font-bold text-[var(--color-error)] hover:bg-[var(--color-error-soft)] active:bg-[var(--color-error-soft)]" onClick={() => void remove(healthEvent.id)} type="button">{translate('deleteHealthEvent')}</button>
-                      </div>
-                    </article>)}
-                  </div>
-                </section>)}
-              </div>
-            </AsyncContent>
-          </section>
-
-          {pet?.id === petId && <HealthSummaryPanel key={petId} petId={petId} onDateClick={openDatePicker} />}
-        </div>
-      </div>
+        <AsyncContent empty={events.length === 0} emptyDescription={translate('noHealthEventsDescription')} emptyTitle={translate('noHealthEventsTitle')} error={translateMessage(error, translate)} loading={loading} loadingLabel={translate('loadingHealthHistory')} onRetry={load}>
+          <div className="book-results">
+            {availableTypes.length > 1 && <div className="book-filter">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                <path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/>
+              </svg>
+              <select aria-label={translate('filterHealthType')} value={activeFilter ?? ''} onChange={event => setFilter(event.target.value)}>
+                <option value="">{translate('allHealthTypes')}</option>
+                {availableTypes.map(type => <option key={type} value={type}>{translate(healthEventTranslationKeys[type])}</option>)}
+              </select>
+            </div>}
+            <HealthTimeline
+              groupedEvents={groupedEvents}
+              onEdit={startEditing}
+              onRemove={remove}
+              onUpload={uploadDocument}
+              onDownload={document => void runDocumentAction(() => repository.downloadDocument(document), 'downloadHealthDocumentError')}
+              onDeleteDocument={deleteDocument}
+            />
+          </div>
+        </AsyncContent>
+      </section>
     </main>
-  </>;
+  );
 }

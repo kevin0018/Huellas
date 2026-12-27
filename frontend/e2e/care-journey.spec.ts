@@ -38,9 +38,9 @@ for (const width of [375, 1440]) {
     expect(overdue).toBeDefined();
 
     await page.getByRole('link', { name: 'Abrir cartilla', exact: true }).click();
-    const bookDescription = page.getByText(`Consultas, vacunas y tratamientos de ${petName}, ordenados para entender su evolución.`);
-    await expect(bookDescription).toBeVisible();
-    expect(await bookDescription.evaluate(description => description.scrollWidth - description.clientWidth)).toBeLessThanOrEqual(0);
+    const bookName = page.getByText(petName, { exact: true });
+    await expect(bookName).toBeVisible();
+    expect(await bookName.evaluate(name => name.scrollWidth - name.clientWidth)).toBeLessThanOrEqual(0);
     await page.getByRole('button', { name: 'Añadir evento', exact: true }).click();
     await page.getByLabel('Tipo', { exact: true }).selectOption('GENERAL_CHECKUP');
     await page.getByLabel('Título', { exact: true }).fill('E2E annual checkup');
@@ -50,7 +50,7 @@ for (const width of [375, 1440]) {
     await page.reload();
     await expect(page.getByRole('heading', { name: 'E2E annual checkup', exact: true })).toBeVisible();
 
-    await page.getByRole('link', { name: 'Ver procedimientos', exact: true }).click();
+    await page.getByRole('link', { name: 'Prevención', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'E2E annual checkup', exact: true })).toBeVisible();
     await expect(page.locator('article').getByText('Al día', { exact: true })).toBeVisible();
     const plan = await (await account.api.get(`pets/${id}/procedures`)).json();
