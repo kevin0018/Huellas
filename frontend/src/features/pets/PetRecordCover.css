@@ -1,8 +1,13 @@
+@media (width < 60rem) {
+  .pet-cover { padding-inline: clamp(1rem, 4%, 2rem); }
+}
+
 .book-cover {
   max-width: 49rem;
   margin-inline: auto;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  /* Size the portrait from the cover, independent of viewport scrollbar changes. */
+  grid-template-columns: minmax(0, 1fr) clamp(5.5rem, 30.5%, 11rem);
   align-items: center;
   gap: .75rem;
 }
@@ -19,7 +24,7 @@
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
-.book-cover :is(.book-photo, .book-reader) { grid-area: 2 / 2 / span 2; width: clamp(5.5rem, 28vw, 11rem); }
+.book-cover :is(.book-photo, .book-reader) { grid-area: 2 / 2 / span 2; width: 100%; }
 .book-cover .book-photo { aspect-ratio: 1; border-radius: 50%; object-fit: cover; }
 
 .record-nav {
