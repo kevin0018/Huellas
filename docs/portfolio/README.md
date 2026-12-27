@@ -1,21 +1,32 @@
-# Huellas portfolio screenshots
+# Huellas screenshot gallery
 
-Captured at 1440 × 900 in Spanish and English from Huellas at commit
-`18cb48f`, using the local React frontend, API and MySQL. The signed-in views show Juan’s
-local demo account from the Huellas tour, including Rocky’s health book and
-preventive plan. The preventive catalog retains its stored Spanish procedure names.
+These screenshots show Huellas running locally in Chromium with the React
+client, Express API, MySQL and Redis. Vera, Pluma, the volunteer offers and
+all conversations are fictional. The same test records appear in both
+languages. Text entered by users and the stored care catalog remain in Spanish.
+
+[![Huellas public home page with Tinta and the illustrated health book](home-en.jpg)](home-en.jpg)
+
+The JPEGs use a **1440 × 900** viewport. Select a language to open the original capture.
 
 | View | Español | English |
 | --- | --- | --- |
-| Home | [Spanish](home-es.jpg) | [English](home-en.jpg) |
-| Login | [Spanish](login-es.jpg) | [English](login-en.jpg) |
-| Registration | [Spanish](register-es.jpg) | [English](register-en.jpg) |
-| Care agenda | [Spanish](care-agenda-es.jpg) | [English](care-agenda-en.jpg) |
-| Health book cover (1440 × 1080) | [Spanish](../huellas-preview-es.png) | [English](../huellas-preview.png) |
-| Health history and sharing | [Spanish](health-record-es.jpg) | [English](health-record-en.jpg) |
-| Preventive plan | [Spanish](preventive-plan-es.jpg) | [English](preventive-plan-en.jpg) |
-| Appointments | [Spanish](appointments-es.jpg) | [English](appointments-en.jpg) |
+| Home | [Inicio](home-es.jpg) | [Home](home-en.jpg) |
+| Account access | [Iniciar sesión](login-es.jpg) | [Sign in](login-en.jpg) |
+| Registration | [Registro](register-es.jpg) | [Sign up](register-en.jpg) |
+| Eight pets and the care agenda | [Mis cartillas](care-agenda-es.jpg) | [My health books](care-agenda-en.jpg) |
+| Pluma’s health book | [Historial](health-record-es.jpg) | [History](health-record-en.jpg) |
+| Summary with no sections selected | [Compartir](sharing-es.jpg) | [Share](sharing-en.jpg) |
+| Preventive care | [Prevención](preventive-plan-es.jpg) | [Prevention](preventive-plan-en.jpg) |
+| Appointments | [Mis citas](appointments-es.jpg) | [My appointments](appointments-en.jpg) |
+| Volunteer offers | [Buscar voluntarios](volunteers-es.jpg) | [Find volunteers](volunteers-en.jpg) |
+| Private conversation | [Mis chats](chat-es.jpg) | [My chats](chat-en.jpg) |
 
-[Compact Spanish home cover (720 × 900)](home-compact-es.png)
+## PNG covers
 
-[Video walkthrough of the current interface, with Juan’s demo account](../media/huellas-tour.mp4)
+- Public home page in Spanish at [1440 × 900](../huellas-home.png) and [720 × 900](home-compact-es.png).
+- Pluma’s health book at 1440 × 1080 in [Spanish](../huellas-preview-es.png) and [English](../huellas-preview.png).
+
+The [earlier walkthrough](../media/huellas-tour.mp4) shows a previous version
+with Juan and Rocky. For the current setup, see the [English](../../README.md)
+or [Spanish](../../README.es.md) guide.

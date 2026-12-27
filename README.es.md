@@ -4,46 +4,64 @@
 
 [![CI](https://github.com/kevin0018/Huellas/actions/workflows/ci.yml/badge.svg)](https://github.com/kevin0018/Huellas/actions/workflows/ci.yml)
 
-Aplicación full-stack para cuidar de tus mascotas: reúne su historial de salud,
-citas y próximos cuidados preventivos. Conserva los datos importantes de cada
-mascota en un solo lugar, con una interfaz en español, inglés y catalán.
+Huellas reúne la información de cada animal en una cartilla digital. Puedes
+consultar su última vacuna, comprobar qué cuidados tiene pendientes o preparar
+un resumen para una visita. Si necesitas ayuda en casa, puedes buscar a una
+persona voluntaria y escribirle en privado.
 
-[Ver el tour](docs/media/huellas-tour.mp4) · [Ejecutar la demo local](#demo-local-con-docker) · [Galería de la interfaz](#interfaz) · [Operación de la API](docs/OPERATIONS.md)
+[Ejecutar en local](#demo-local-con-docker) · [Interfaz](#interfaz) · [Compartir un resumen](#compartir-un-resumen) · [Operación de la API](docs/OPERATIONS.md) · [English](README.md)
 
-[![Cartilla de Huellas: historial, documentos privados y controles para compartir](docs/huellas-preview-es.png)](docs/huellas-preview-es.png)
+[![Cartilla de Pluma con visitas, tratamientos y vacunas agrupados por año](docs/huellas-preview-es.png)](docs/huellas-preview-es.png)
 
-Captura de la cartilla de Rocky con la cuenta local de demostración de Juan. El
-repositorio no configura una URL de demo pública; las instrucciones de abajo
-permiten ejecutar la aplicación en local.
+*Pluma es uno de los ocho animales de Vera. Todas las capturas proceden de una
+instalación local con datos ficticios. La [demo con Docker](#demo-local-con-docker)
+utiliza tu propia base de datos.*
 
 ## Funcionalidades
 
-- Perfiles de mascotas con alergias, medicación, condiciones médicas y una URL de imagen persistida.
-- Historial de eventos de salud, documentos adjuntos privados y exportación de un resumen HTML.
-- Cuidados preventivos calculados a partir del historial y las pautas configuradas, con estados vencidos, próximos y al día.
-- Gestión de citas y una bandeja de recordatorios dentro de la aplicación, que permite completarlos o posponerlos.
-- Enlaces de resumen de salud con caducidad y revocación; las secciones y el intervalo de fechas seleccionados determinan qué se comparte.
-- Capacidades de propietario y voluntario, tablón comunitario y chat autenticado con Socket.IO.
-- Interfaz en español, inglés y catalán, fechas localizadas, temas claro/oscuro, diálogos accesibles con teclado y soporte de movimiento reducido.
-- Las mascotas animadas del inicio de sesión y del registro reaccionan al foco y a la visibilidad de la contraseña.
+- **Mis cartillas.** Busca por nombre o raza, consulta los dos avisos prioritarios y abre la lista completa. Puedes completar o posponer un cuidado y programar citas.
+- **Ficha de cada animal.** La foto y el nombre permanecen visibles al pasar del perfil al historial o al plan preventivo. Filtra los eventos, consulta el detalle de una visita y adjunta documentos privados.
+- **Prevención.** Distingue los cuidados vencidos, los próximos y los que están al día. Cada estimación muestra el último registro y la pauta utilizada para calcular la fecha.
+- **Voluntariado.** Filtra anuncios y abre una ficha para consultar la información publicada. Tú decides si quieres contactar.
+- **Mis chats.** Consulta los últimos mensajes y carga los anteriores sin perder el punto de lectura. Cada participante tiene su propio contador de mensajes sin leer.
+- **Accesibilidad.** La interfaz admite español, inglés y catalán, temas claro y oscuro, navegación con teclado y movimiento reducido. Las mascotas ilustradas reaccionan al cambiar de campo y al mostrar la contraseña.
 
 ## Interfaz
 
-[![Ver el tour actual de Huellas con Juan y sus mascotas](docs/huellas-tour-preview.png)](docs/media/huellas-tour.mp4)
+| Mis cartillas de Vera | Prevención de Pluma |
+| --- | --- |
+| [![Ocho animales y dos avisos prioritarios](docs/portfolio/care-agenda-es.jpg)](docs/portfolio/care-agenda-es.jpg) | [![Dos cuidados vencidos de Pluma](docs/portfolio/preventive-plan-es.jpg)](docs/portfolio/preventive-plan-es.jpg) |
+| **Buscar voluntarios** | **Mis chats** |
+| [![Tablón con buscador y seis anuncios ficticios](docs/portfolio/volunteers-es.jpg)](docs/portfolio/volunteers-es.jpg) | [![Cuatro conversaciones y el chat sobre visitas a gatos](docs/portfolio/chat-es.jpg)](docs/portfolio/chat-es.jpg) |
+| **Iniciar sesión** | **Registro** |
+| [![Formulario de acceso junto a las tres mascotas ilustradas](docs/portfolio/login-es.jpg)](docs/portfolio/login-es.jpg) | [![Registro con las opciones de titular y voluntariado](docs/portfolio/register-es.jpg)](docs/portfolio/register-es.jpg) |
 
-[Ver el recorrido por la interfaz actual (MP4)](docs/media/huellas-tour.mp4). El
-vídeo muestra la portada ilustrada, las mascotas del inicio de sesión y el
-registro, y la agenda de Juan. También recorre el perfil y la cartilla de
-Rocky, los filtros del plan preventivo y las próximas citas. Al final se ve el
-modo oscuro y el cambio de idioma a inglés.
+[Galería completa en español e inglés](docs/portfolio/README.md) · [Recorrido por la versión anterior](docs/media/huellas-tour.mp4) · [Prototipo original](docs/media/legacy-demo.mp4)
 
-La grabación usa la cuenta local de demostración de Juan. La contraseña
-visible durante la animación es un ejemplo.
+## Compartir un resumen
 
-[Cartilla en español](docs/huellas-preview-es.png) · [Health record in English](docs/huellas-preview.png) · [Todas las capturas del portfolio](docs/portfolio/README.md) · [Vídeo del prototipo original](docs/media/legacy-demo.mp4)
+Abre la cartilla y pulsa **Compartir**. Al empezar, todas las casillas están
+vacías. Si necesitas un resumen de vacunación, marca **Vacunas** y, si quieres,
+elige un intervalo de fechas. Las fechas se aplican a las vacunas y los demás
+eventos en UTC. El filtro del historial no afecta al contenido del resumen.
 
-El vídeo del prototipo original se conserva como referencia histórica.
-Las capturas muestran la aplicación local y los datos de demostración de Juan y sus mascotas.
+[![Opciones para preparar un resumen sin secciones preseleccionadas](docs/portfolio/sharing-es.jpg)](docs/portfolio/sharing-es.jpg)
+
+Puedes descargar una copia en HTML o revisar la vista previa y confirmar un
+enlace de 24 horas. El nombre y el microchip del animal solo aparecen al incluir
+su identidad. El resumen excluye los datos de la cuenta del titular y los archivos
+privados. Revisa los textos libres por si contienen información personal.
+
+Quien tenga el enlace podrá consultar los datos actualizados de las secciones
+elegidas hasta que caduque o lo revoques. Vuelve a **Compartir** para revocarlo.
+Las copias descargadas seguirán en manos de sus destinatarios.
+
+Tanto `POST /api/pets/{petId}/health-export` como `POST /api/pets/{petId}/health-shares`
+exigen una lista `sections` con al menos un valor y sin repeticiones. Se admiten
+`identity`, `critical`, `vaccinations` y `events`. Por ejemplo, `{"sections":["vaccinations"]}`
+incluye solo las vacunas. Una selección ausente o inválida devuelve HTTP 400.
+Los enlaces existentes conservan las secciones guardadas, incluidos los antiguos
+que abarcaban las cuatro.
 
 ## Arquitectura
 
@@ -220,7 +238,7 @@ Desde la raíz del repositorio:
 | Pruebas rápidas | `pnpm --dir frontend test:run` | `pnpm --dir backend test` |
 | Compilación | `pnpm --dir frontend build` | `pnpm --dir backend build` |
 
-La base local actual es de **177 pruebas de frontend, 257 de backend y 26 E2E**.
+La base local actual es de **228 pruebas de frontend, 275 de backend y 31 E2E**.
 La suite de navegador cubre recorridos reales de cuidados, denegaciones de acceso
 por propiedad, cambios de contraseña e idioma, diseños responsive y endpoints
 operativos. Las pruebas de backend también comprueban contratos, reglas de
@@ -255,6 +273,11 @@ Para un despliegue bajo el mismo origen, usa `VITE_API_URL=/api` y
 las conexiones Prisma/SQL a la misma base. Aplica `pnpm --dir backend prisma:deploy`,
 compila ambos paquetes y ejecuta `pnpm --dir backend start`. Usa TLS y admisión de
 tráfico condicionada a la disponibilidad de la API.
+
+Aplica la [migración de lectura del chat](backend/prisma/migrations/20261227113000_chat_read_position/migration.sql)
+antes de iniciar la API actualizada. Conserva las marcas de lectura anteriores
+basadas en fecha y hora. Publica primero la API para que la paginación del chat,
+las lecturas y la vista previa del resumen usen la nueva lógica del servidor.
 
 [OPERATIONS.md](docs/OPERATIONS.md) documenta los identificadores de correlación,
 `/metrics` protegido, reportes acotados del navegador, apagado, backups cifrados y
