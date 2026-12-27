@@ -1,11 +1,8 @@
-import { PetBookNavigation } from '../Components/pet/PetBookNavigation';
+import { PetRecordCover } from '../features/pets/PetRecordCover';
 import { LocalizedError, messageFromError, translateMessage, type LocalizedMessage } from '../i18n/message';
 import type { TranslationKey } from '../i18n/dictionary';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { ArrowLeftIcon } from '../Components/GoBackButton';
-import { petTypeTranslationKeys } from '../features/pets/petPresentation';
-import { BookPortrait } from '../features/health/BookPortrait';
+import { useParams } from 'react-router-dom';
 import { HealthTimeline } from '../features/health/HealthTimeline';
 import '../Styles/healthBook.css';
 import { applicationServices } from '../composition/applicationServices.js';
@@ -20,12 +17,6 @@ import { localeByLanguage } from '../i18n/locale.js';
 const repository = applicationServices.healthEvents;
 const petRepository = applicationServices.pets;
 const dosageTypes = new Set<HealthEventType>(['VACCINATION', 'MEDICATION', 'TREATMENT']);
-
-function speciesLabel(pet: Pet): TranslationKey {
-  if (pet.sex === 'female' && pet.type === 'cat') return 'femaleCat';
-  if (pet.sex === 'female' && pet.type === 'dog') return 'femaleDog';
-  return petTypeTranslationKeys[pet.type];
-}
 
 function localTimestamp(date: string) { return new Date(`${date}T12:00:00`).toISOString(); }
 function openDatePicker(event: React.MouseEvent<HTMLInputElement>) {
@@ -179,26 +170,7 @@ export default function HealthBookView() {
 
   return (
     <main className="record-page">
-      <header className="record-cover">
-        <div className="book-cover">
-          <Link className="record-back" to="/user-home">
-            <ArrowLeftIcon /> {translate('yourPets')}
-          </Link>
-          <h1 className="record-title">{translate('healthBookTitle')}</h1>
-          {pet && <>
-            <div className="book-pet">
-              <BookPortrait pet={pet} />
-              <div>
-                <p className="book-name">{pet.name}</p>
-                <p>{translate(speciesLabel(pet))} · {translate('petBorn', {
-                  date: new Date(pet.birthDate).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }),
-                })}</p>
-              </div>
-            </div>
-            <PetBookNavigation petId={pet.id} compact />
-          </>}
-        </div>
-      </header>
+      <PetRecordCover pet={pet?.id === petId ? pet : null} page="health" />
 
       <section className="record-content book-history" aria-labelledby="timeline-title">
         <div className="book-toolbar">

@@ -54,7 +54,7 @@ for (const width of [375, 1440]) {
     await expect(profileTitle).toBeVisible();
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
     expect(await profileTitle.evaluate(heading => heading.scrollWidth - heading.clientWidth)).toBeLessThanOrEqual(0);
-    await page.getByRole('link', { name: 'Ver procedimientos', exact: true }).click();
+    await page.getByRole('link', { name: 'Prevención', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'E2E annual checkup', exact: true })).toBeVisible();
     await expect(page.getByText('Vencido', { exact: true })).toBeVisible();
     const before = await (await account.api.get('reminders')).json();

@@ -87,7 +87,7 @@ describe('application route loading', () => {
     const first = renderAt('/pets/9?source=bookmark');
     expect(await screen.findByRole('heading', { name: 'Miso' })).toBeInTheDocument();
     expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Obre la cartilla' })).toHaveAttribute('href', '/pets/9/health');
+    expect(screen.getByRole('link', { name: 'Cartilla' })).toHaveAttribute('href', '/pets/9/health');
     first.unmount();
 
     render(<BrowserRouter><App /></BrowserRouter>);

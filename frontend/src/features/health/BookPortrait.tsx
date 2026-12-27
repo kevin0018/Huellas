@@ -1,8 +1,14 @@
+import { useState } from 'react';
+import './BookPortrait.css';
 import type { Pet } from '../../modules/pet/domain/Pet';
 
 /** A different reader for each species when the family hasn't added a photo. */
 export function BookPortrait({ pet }: { pet: Pet }) {
-  if (pet.profileImageUrl) return <img className="book-photo" alt="" src={pet.profileImageUrl} />;
+  const [failedPhoto, setFailedPhoto] = useState<string>();
+  const photo = pet.profileImageUrl;
+  if (photo && photo !== failedPhoto) {
+    return <img className="book-photo" alt="" loading="lazy" src={photo} onError={() => setFailedPhoto(photo)} />;
+  }
 
   const cat = pet.type === 'cat';
   const dog = pet.type === 'dog';
