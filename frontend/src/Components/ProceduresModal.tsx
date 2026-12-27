@@ -77,6 +77,7 @@ const ProcedureModal = ({ isOpen, onClose, onModalSubmit, procedure }: Procedure
               className="form-control"
               disabled={isSaving}
               id="procedure-date"
+              required
               onChange={(event) => setDate(event.target.value)}
               onClick={openDatePicker}
               type="date"

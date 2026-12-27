@@ -1,14 +1,9 @@
-import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import { applicationServices } from '../composition/applicationServices';
-import { PetRecordCover } from '../features/pets/PetRecordCover';
+import { Link } from 'react-router-dom';
+import { usePetRecord } from '../features/pets/usePetRecord';
 import { petSizeTranslationKeys, petSexTranslationKeys, speciesLabel } from '../features/pets/petPresentation';
 import { useTranslation } from '../i18n/hooks/hook';
 import { localeByLanguage } from '../i18n/locale';
-import { messageFromError, translateMessage, type LocalizedMessage } from '../i18n/message';
-import { AuthService } from '../modules/auth/infra/AuthService';
 import type { Pet } from '../modules/pet/domain/Pet';
-import { AsyncContent } from '../shared/ui/AsyncContent';
 import '../Styles/petProfile.css';
 
 function ProfileDetail({ label, value }: { label: string; value?: string | null }) {
@@ -81,72 +76,6 @@ function PetDetails({ pet }: { pet: Pet }) {
 }
 
 export default function PetProfile() {
-  const { translate } = useTranslation();
-  const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
-  const repository = applicationServices.pets;
-  const [pet, setPet] = useState<Pet | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<LocalizedMessage | null>(null);
-  const [reloadVersion, setReloadVersion] = useState(0);
-
-  useEffect(() => {
-    if (!AuthService.isAuthenticated()) {
-      navigate('/login');
-      return;
-    }
-
-    const petId = Number(id);
-    if (!Number.isSafeInteger(petId) || petId <= 0) {
-      setError({ translationKey: 'invalidPetId' });
-      setLoading(false);
-      return;
-    }
-
-    let cancelled = false;
-
-    (async () => {
-      try {
-        setLoading(true);
-        setError(null);
-        const data = await repository.getPetById(petId);
-        if (!cancelled) setPet(data);
-      } catch (caught) {
-        if (String(caught instanceof Error ? caught.message : '').toLowerCase().includes('unauthorized')) {
-          navigate('/login');
-          return;
-        }
-        if (!cancelled) {
-          setError(messageFromError(caught, 'loadPetError'));
-        }
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [id, navigate, reloadVersion, repository]);
-
-  const currentPet = pet?.id === Number(id) ? pet : null;
-
-  return (
-    <main className="record-page">
-      <PetRecordCover pet={currentPet} page="profile" />
-      <div className="record-content pet-profile">
-        <AsyncContent
-          empty={!currentPet}
-          emptyDescription={translate('petNotFoundDescription')}
-          emptyTitle={translate('petNotFound')}
-          error={translateMessage(error, translate)}
-          loading={loading}
-          loadingLabel={translate('loadingPet')}
-          onRetry={() => setReloadVersion((current) => current + 1)}
-        >
-          {currentPet && <PetDetails pet={currentPet} />}
-        </AsyncContent>
-      </div>
-    </main>
-  );
+  const { pet } = usePetRecord();
+  return <div className="record-content pet-profile"><PetDetails pet={pet} /></div>;
 }

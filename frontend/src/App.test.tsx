@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { BrowserRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
@@ -29,6 +29,8 @@ beforeEach(() => {
     const url = String(input);
     if (url.endsWith('/auth/profile')) return Response.json({ user: owner });
     if (url.endsWith('/pets/9')) return Response.json(pet);
+    if (url.endsWith('/pets/10')) return Response.json({ ...pet, id: 10, name: 'Lua' });
+    if (/\/pets\/9\/(health-events|health-shares|procedures)$/.test(url)) return Response.json([]);
     throw new Error(`Unexpected request: ${url}`);
   });
   vi.stubGlobal('fetch', fetchMock);
@@ -118,5 +120,119 @@ describe('application route loading', () => {
     expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Miso' })).not.toBeInTheDocument();
     expect(fetchMock.mock.calls.every(([url]) => String(url).endsWith('/auth/profile'))).toBe(true);
+  });
+});
+
+describe('persistent pet records', () => {
+  beforeEach(() => AuthService.saveAuth('token', owner));
+
+  it('keeps the same portrait, links and session while swapping just the record panel', async () => {
+    const { container } = renderAt('/procedures-view/9');
+    await screen.findByText('Todavía no hay cuidados preventivos');
+    const portrait = container.querySelector('.book-reader');
+    const plan = screen.getByRole('link', { name: 'Prevención' });
+    expect(portrait).toBeInTheDocument();
+    expect(plan).toHaveAttribute('aria-current', 'page');
+    fireEvent.click(screen.getByRole('link', { name: 'Cartilla' }));
+    await screen.findByRole('heading', { name: 'Historial' });
+    fireEvent.click(screen.getByRole('link', { name: 'Perfil' }));
+    await screen.findByRole('heading', { name: 'Datos básicos' });
+    fireEvent.click(plan);
+    await screen.findByText('Todavía no hay cuidados preventivos');
+    expect(window.location.pathname).toBe('/procedures-view/9');
+    expect(screen.getByRole('link', { name: 'Prevención' })).toBe(plan);
+    expect(container.querySelector('.book-reader')).toBe(portrait);
+    for (const route of ['/auth/profile', '/pets/9', '/pets/9/procedures', '/pets/9/health-events']) {
+      expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith(route))).toHaveLength(1);
+    }
+    expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument();
+  });
+
+  it('refreshes both panels after recording a checkup without reloading the pet', async () => {
+    HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); };
+    HTMLDialogElement.prototype.close = function () { this.removeAttribute('open'); };
+    const procedure = { id: 21, name: 'Revisión dental', recurrenceDays: 365, status: 'MISSING' };
+    let saved = false;
+    fetchMock.mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url.endsWith('/auth/profile')) return Response.json({ user: owner });
+      if (url.endsWith('/pets/9')) return Response.json(pet);
+      if (url.endsWith('/pets/9/health-shares')) return Response.json([]);
+      if (url.endsWith('/pets/9/health-events')) return Response.json(saved ? [{
+        id: 25, petId: 9, title: procedure.name, occurredAt: '2026-02-01T12:00:00Z',
+        source: 'LEGACY_CHECKUP', type: 'GENERAL_CHECKUP', attachments: [],
+      }] : []);
+      if (url.endsWith('/pets/9/procedures')) return Response.json([
+        { ...procedure, status: saved ? 'DONE' : 'MISSING' },
+      ]);
+      if (url.endsWith('/pets/9/checkup') && init?.method === 'POST') {
+        const payload = JSON.parse(String(init.body));
+        expect(payload).toEqual({ procedureId: 21, date: '2026-02-01', notes: 'Control' });
+        saved = true;
+        return Response.json({ ...payload, id: 12, petId: 9 });
+      }
+      throw new Error('Unexpected request');
+    });
+    renderAt('/pets/9/health');
+    await screen.findByRole('heading', { name: 'Historial' });
+    fireEvent.click(screen.getByRole('link', { name: 'Prevención' }));
+    fireEvent.click(await screen.findByRole('button', { name: /Registrar realización/ }));
+    const dialog = within(screen.getByRole('dialog'));
+    fireEvent.change(dialog.getByLabelText('Fecha de realización'), { target: { value: '2026-02-01' } });
+    fireEvent.change(dialog.getByLabelText(/Notas/), { target: { value: 'Control' } });
+    fireEvent.click(dialog.getByRole('button', { name: 'Guardar cambios' }));
+    expect(await screen.findByRole('button', { name: 'Al día: 1' })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(screen.getByRole('link', { name: 'Cartilla' }));
+    await screen.findByRole('heading', { name: procedure.name });
+    expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/pets/9'))).toHaveLength(1);
+    expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/health-events'))).toHaveLength(2);
+  });
+
+  it('replaces the full identity for another pet and drops the record on sign-out in another tab', async () => {
+    renderAt('/pets/9');
+    await screen.findByRole('heading', { name: 'Miso' });
+    window.history.pushState(null, '', '/pets/10');
+    fireEvent(window, new PopStateEvent('popstate'));
+    await screen.findByRole('heading', { name: 'Lua' });
+    expect(screen.queryByText('Miso')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Prevención' })).toHaveAttribute('href', '/procedures-view/10');
+    localStorage.clear();
+    fireEvent(window, new Event('storage'));
+    await screen.findByRole('heading', { name: 'Iniciar Sesión' });
+    expect(screen.queryByText('Lua')).not.toBeInTheDocument();
+  });
+
+  it('ignores a late identity response for a pet the owner has already left', async () => {
+    let finish!: (response: Response) => void;
+    const pending = new Promise<Response>(resolve => { finish = resolve; });
+    fetchMock.mockImplementationOnce(async () => Response.json({ user: owner })).mockImplementationOnce(() => pending);
+    renderAt('/pets/9/health');
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    window.history.pushState(null, '', '/pets/10');
+    fireEvent(window, new PopStateEvent('popstate'));
+    await screen.findByRole('heading', { name: 'Lua' });
+    await act(async () => { finish(Response.json(pet)); await pending; });
+    expect(screen.getByRole('heading', { name: 'Lua' })).toBeInTheDocument();
+    expect(screen.queryByText('Miso')).not.toBeInTheDocument();
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/pets/9/'))).toBe(false);
+  });
+
+  it('hides the entire record when a panel no longer belongs to the owner', async () => {
+    fetchMock.mockImplementationOnce(async () => Response.json({ user: owner }))
+      .mockImplementationOnce(async () => Response.json(pet))
+      .mockImplementationOnce(async () => Response.json({ error: 'Access denied' }, { status: 403 }));
+    renderAt('/procedures-view/9');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Access denied');
+    expect(screen.queryByText('Miso')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Cartilla' })).not.toBeInTheDocument();
+  });
+
+  it('does not request a private panel if the API refuses the pet identity', async () => {
+    fetchMock.mockImplementationOnce(async () => Response.json({ user: owner }))
+      .mockImplementationOnce(async () => Response.json({ error: 'Resource not found' }, { status: 404 }));
+    renderAt('/pets/9/health');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Resource not found');
+    expect(screen.queryByRole('button', { name: 'Compartir' })).not.toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });

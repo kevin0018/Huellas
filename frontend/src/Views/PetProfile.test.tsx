@@ -9,6 +9,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PetSize, PetType, Sex, type Pet } from "../modules/pet/domain/Pet";
 import { expectNoCriticalAccessibilityViolations } from "../test/accessibility";
+import PetRecordLayout from '../features/pets/PetRecordLayout';
 import PetProfile from "./PetProfile";
 
 const render = (ui: ReactElement) => rtlRender(ui, { wrapper: TestLanguageProvider });
@@ -59,7 +60,7 @@ describe("PetProfile", () => {
     const { container } = render(
       <MemoryRouter initialEntries={["/pets/9"]}>
         <Routes>
-          <Route path="/pets/:id" element={<PetProfile />} />
+          <Route element={<PetRecordLayout />}><Route path="/pets/:petId" element={<PetProfile />} /></Route>
         </Routes>
       </MemoryRouter>,
     );
@@ -85,7 +86,7 @@ describe("PetProfile", () => {
 it('switches identity, dates and empty details without reloading pet data', async () => {
   getPetById.mockResolvedValue({ ...pet, allergies: null, passportNumber: null });
   render(<MemoryRouter initialEntries={['/pets/9']}><Routes>
-    <Route path="/pets/:id" element={<PetProfile />} />
+    <Route element={<PetRecordLayout />}><Route path="/pets/:petId" element={<PetProfile />} /></Route>
   </Routes></MemoryRouter>);
   await screen.findByRole('heading', { name: 'Miso' });
   expect(screen.getByText('3 de abril de 2022')).toBeInTheDocument();
@@ -114,7 +115,7 @@ it('uses the pet species on the cover and distinguishes unknown data from a miss
     hasPassport: false, passportNumber: null, race: null, birthDate: '',
   });
   const { container } = render(<MemoryRouter initialEntries={['/pets/9']}><Routes>
-    <Route path="/pets/:id" element={<PetProfile />} />
+    <Route element={<PetRecordLayout />}><Route path="/pets/:petId" element={<PetProfile />} /></Route>
   </Routes></MemoryRouter>);
   await screen.findByRole('heading', { level: 1, name: 'Miso' });
   expect(container.querySelector('svg[data-species="dog"]')).toBeInTheDocument();
@@ -129,7 +130,7 @@ it('uses the pet species on the cover and distinguishes unknown data from a miss
 it('switches an already visible local loading error and retry action', async () => {
   getPetById.mockRejectedValue(null);
   render(<MemoryRouter initialEntries={['/pets/9']}><Routes>
-    <Route path="/pets/:id" element={<PetProfile />} />
+    <Route element={<PetRecordLayout />}><Route path="/pets/:petId" element={<PetProfile />} /></Route>
   </Routes></MemoryRouter>);
   expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo cargar la mascota');
   switchLanguage('English');

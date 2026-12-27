@@ -4,6 +4,7 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import PetRecordLayout from '../features/pets/PetRecordLayout';
 import HealthBookView from './HealthBookView';
 import { ClientError } from '../shared/errors/ClientError';
 import type { HealthEvent } from '../modules/health/HealthEvent';
@@ -96,7 +97,7 @@ function renderView() {
   return render(
     <TestLanguageProvider>
       <MemoryRouter initialEntries={['/pets/7/health']}>
-        <Routes><Route element={<HealthBookView />} path="/pets/:petId/health" /></Routes>
+        <Routes><Route element={<PetRecordLayout />}><Route element={<HealthBookView />} path="/pets/:petId/health" /></Route></Routes>
       </MemoryRouter>
     </TestLanguageProvider>,
   );
@@ -129,7 +130,7 @@ describe('HealthBookView', () => {
     expect(screen.getByRole('link', { name: 'Perfil' })).toHaveAttribute('href', '/pets/7');
 
     const timeline = screen.getByRole('region', { name: 'Historial' });
-    const entries = within(timeline).getAllByRole('article');
+    const entries = await within(timeline).findAllByRole('article');
     expect(entries).toHaveLength(2);
     fireEvent.click(within(entries[0]).getByRole('button', { name: 'Vacuna trivalente' }));
     fireEvent.click(within(entries[1]).getByRole('button', { name: 'Revisión anual' }));
@@ -157,7 +158,7 @@ describe('HealthBookView', () => {
 
     expect(await screen.findByText('Miso')).toBeInTheDocument();
     const timeline = screen.getByRole('region', { name: 'Historial' });
-    const entries = within(timeline).getAllByRole('article');
+    const entries = await within(timeline).findAllByRole('article');
 
     fireEvent.click(within(entries[0]).getByRole('button', { name: 'Vacuna trivalente' }));
     fireEvent.click(within(entries[1]).getByRole('button', { name: 'Revisión anual' }));
@@ -260,9 +261,9 @@ describe('HealthBookView', () => {
     localStorage.setItem('language', 'en');
     renderView();
 
-    expect(await screen.findByRole('heading', { name: 'Health book' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Miso' })).toBeInTheDocument();
     const timeline = screen.getByRole('region', { name: 'History' });
-    expect(within(within(timeline).getByRole('article', { name: 'Vacuna trivalente' })).getByText('Vaccine')).toBeInTheDocument();
+    expect(within(await within(timeline).findByRole('article', { name: 'Vacuna trivalente' })).getByText('Vaccine')).toBeInTheDocument();
     expect(within(timeline).getByText(/1 May 2025/)).toBeInTheDocument();
     fireEvent.click(await screen.findByRole('button', { name: 'Share' }));
     expect(screen.getByRole('heading', { name: 'Prepare summary' })).toBeInTheDocument();

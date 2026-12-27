@@ -1,13 +1,11 @@
-import { PetRecordCover } from '../features/pets/PetRecordCover';
+import { usePetRecord } from '../features/pets/usePetRecord';
 import { LocalizedError, messageFromError, translateMessage, type LocalizedMessage } from '../i18n/message';
 import type { TranslationKey } from '../i18n/dictionary';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useParams } from 'react-router-dom';
 import { HealthTimeline } from '../features/health/HealthTimeline';
 import '../Styles/healthBook.css';
 import { applicationServices } from '../composition/applicationServices.js';
 import { healthEventTypes, type HealthEvent, type HealthEventDraft, type HealthEventType } from '../modules/health/HealthEvent.js';
-import type { Pet } from '../modules/pet/domain/Pet.js';
 import { HealthSummaryPanel } from '../features/health/HealthSummaryPanel.js';
 import { AsyncContent } from '../shared/ui/AsyncContent.js';
 import { healthEventTranslationKeys } from '../features/health/healthEventPresentation.js';
@@ -15,7 +13,6 @@ import { useTranslation } from '../i18n/hooks/hook.js';
 import { localeByLanguage } from '../i18n/locale.js';
 
 const repository = applicationServices.healthEvents;
-const petRepository = applicationServices.pets;
 const dosageTypes = new Set<HealthEventType>(['VACCINATION', 'MEDICATION', 'TREATMENT']);
 
 function localTimestamp(date: string) { return new Date(`${date}T12:00:00`).toISOString(); }
@@ -27,8 +24,7 @@ function openDatePicker(event: React.MouseEvent<HTMLInputElement>) {
 export default function HealthBookView() {
   const { currentLanguage, translate } = useTranslation();
   const locale = localeByLanguage[currentLanguage];
-  const petId = Number(useParams<{ petId: string }>().petId);
-  const [pet, setPet] = useState<Pet | null>(null);
+  const { pet: { id: petId }, loadEvents, invalidate } = usePetRecord();
   const [events, setEvents] = useState<HealthEvent[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<LocalizedMessage>('');
@@ -48,21 +44,14 @@ export default function HealthBookView() {
   const eventFormRef = useRef<HTMLFormElement>(null);
 
   const load = useCallback(async () => {
-    if (!Number.isInteger(petId) || petId <= 0) {
-      setError({ translationKey: 'invalidPetId' });
-      setLoading(false);
-      return;
-    }
     try {
       setLoading(true);
-      const [healthEvents, currentPet] = await Promise.all([repository.list(petId), petRepository.getPetById(petId)]);
-      setEvents(healthEvents);
-      setPet(currentPet);
+      setEvents(await loadEvents());
       setError('');
     } catch (caught) {
       setError(messageFromError(caught, 'loadHealthBookError'));
     } finally { setLoading(false); }
-  }, [petId]);
+  }, [loadEvents]);
 
   useEffect(() => { void load(); }, [load]);
   useEffect(() => {
@@ -128,6 +117,7 @@ export default function HealthBookView() {
       setSaving(true); setError('');
       if (editingEventId === null) await repository.create(petId, draft);
       else await repository.update(editingEventId, draft);
+      invalidate();
       setFilter('');
       closeEventForm();
       await load();
@@ -139,6 +129,7 @@ export default function HealthBookView() {
     if (!window.confirm(translate('confirmDeleteHealthEvent'))) return;
     try {
       await repository.delete(id);
+      invalidate();
       if (visibleEvents.length === 1) setFilter('');
       setEvents((current) => current.filter((event) => event.id !== id));
     } catch (caught) { setError(messageFromError(caught, 'deleteHealthEventError')); }
@@ -149,6 +140,7 @@ export default function HealthBookView() {
     try {
       if (file.size > 5 * 1024 * 1024) throw new LocalizedError('healthFileTooLarge');
       const document = await repository.uploadDocument(petId, healthEventId, file);
+      invalidate();
       setEvents(current => current.map(event => event.id === healthEventId
         ? { ...event, attachments: [...event.attachments, document] }
         : event));
@@ -157,6 +149,7 @@ export default function HealthBookView() {
   const deleteDocument = async (id: number) => {
     try {
       await repository.deleteDocument(id);
+      invalidate();
       setEvents(current => current.map(event => ({
         ...event, attachments: event.attachments.filter(document => document.id !== id),
       })));
@@ -169,9 +162,6 @@ export default function HealthBookView() {
   };
 
   return (
-    <main className="record-page">
-      <PetRecordCover pet={pet?.id === petId ? pet : null} page="health" />
-
       <section className="record-content book-history" aria-labelledby="timeline-title">
         <div className="book-toolbar">
           <div className="book-heading">
@@ -180,7 +170,7 @@ export default function HealthBookView() {
               {translate(visibleEvents.length === 1 ? 'healthEventCountOne' : 'healthEventCountMany', { count: visibleEvents.length })} · {translate(documentCount === 1 ? 'healthDocumentCountOne' : 'healthDocumentCountMany', { count: documentCount })}
             </p>}
           </div>
-          {pet?.id === petId && <HealthSummaryPanel key={petId} petId={petId} filtered={!!activeFilter} onDateClick={openDatePicker} />}
+          <HealthSummaryPanel petId={petId} filtered={!!activeFilter} onDateClick={openDatePicker} />
           <button aria-controls={showForm ? 'health-event-form' : undefined} aria-expanded={showForm} className="ui-button book-add" onClick={showForm ? closeEventForm : startCreating} type="button">
             <span aria-hidden="true">{showForm ? '×' : '+'}</span>
             {showForm ? (editingEventId === null ? translate('closeHealthForm') : translate('cancelHealthEdit')) : translate('addHealthEvent')}
@@ -228,6 +218,5 @@ export default function HealthBookView() {
           </div>
         </AsyncContent>
       </section>
-    </main>
   );
 }

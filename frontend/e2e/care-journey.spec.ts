@@ -48,24 +48,51 @@ for (const width of [375, 1440]) {
     const { id } = await response.json();
     await expect(page).toHaveURL(/\/user-home$/);
 
+    let identityRequests = 0;
+    page.on('request', request => {
+      if (request.url().endsWith(`/api/pets/${id}`)) identityRequests++;
+    });
     await page.getByRole('link', { name: `Abrir el perfil de ${petName}`, exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`/pets/${id}$`));
     const profileTitle = page.getByRole('heading', { name: petName, level: 1, exact: true });
     await expect(profileTitle).toBeVisible();
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
     expect(await profileTitle.evaluate(heading => heading.scrollWidth - heading.clientWidth)).toBeLessThanOrEqual(0);
-    await page.getByRole('link', { name: 'Prevención', exact: true }).click();
+    const portrait = page.locator('.book-cover .book-reader');
+    const original = await portrait.elementHandle();
+    const position = await portrait.boundingBox();
+    const expectStableCover = async () => {
+      await expect(page.getByRole('contentinfo')).toHaveCount(0);
+      expect(await portrait.evaluate((node, first) => node === first, original)).toBe(true);
+      expect(await portrait.boundingBox()).toEqual(position);
+      expect(identityRequests).toBe(1);
+    };
+    const planLink = page.getByRole('link', { name: 'Prevención', exact: true });
+    await planLink.click();
     await expect(page.getByRole('heading', { name: 'E2E annual checkup', exact: true })).toBeVisible();
     await expect(page.getByText('Vencido', { exact: true })).toBeVisible();
+    await expect(planLink).toBeFocused();
+    await expectStableCover();
+    await page.getByRole('button', { name: /Registrar realización/ }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     const before = await (await account.api.get('reminders')).json();
     const overdue = before.reminders.find((item: { petId: number; title: string }) => item.petId === id && item.title === 'E2E annual checkup');
     expect(overdue).toBeDefined();
 
-    await page.getByRole('link', { name: 'Abrir cartilla', exact: true }).click();
+    await page.getByRole('link', { name: 'Cartilla', exact: true }).click();
     await expect(page.getByRole('contentinfo')).toHaveCount(0);
     const bookName = page.getByText(petName, { exact: true });
     await expect(bookName).toBeVisible();
     expect(await bookName.evaluate(name => name.scrollWidth - name.clientWidth)).toBeLessThanOrEqual(0);
+    await expectStableCover();
+    await page.goBack();
+    await expect(planLink).toHaveAttribute('aria-current', 'page');
+    await expectStableCover();
+    await page.goForward();
+    await expect(page.getByRole('heading', { name: 'Historial' })).toBeVisible();
+    await expectStableCover();
     await page.getByRole('button', { name: 'Añadir evento', exact: true }).click();
     await page.getByLabel('Tipo', { exact: true }).selectOption('GENERAL_CHECKUP');
     await page.getByLabel('Título', { exact: true }).fill('E2E annual checkup');

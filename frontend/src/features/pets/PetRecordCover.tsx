@@ -8,45 +8,29 @@ import { BookPortrait } from '../health/BookPortrait';
 import { formatPetAge, speciesLabel } from './petPresentation';
 import './PetRecordCover.css';
 
-type PetRecordCoverProps = {
-  pet: Pet | null;
-  page: 'profile' | 'health';
-};
-
-export function PetRecordCover({ pet, page }: PetRecordCoverProps) {
+export function PetRecordCover({ pet }: { pet: Pet }) {
   const { currentLanguage, translate } = useTranslation();
-  const profile = page === 'profile';
-  const title = profile ? pet?.name || translate('petProfile') : translate('healthBookTitle');
-  const species = pet && translate(speciesLabel(pet));
   const locale = localeByLanguage[currentLanguage];
-  const birthDate = !profile && pet?.birthDate && new Date(pet.birthDate);
-  const born = birthDate && !Number.isNaN(birthDate.getTime()) && translate('petBorn', {
-    date: birthDate.toLocaleDateString(locale, {
-      day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC',
-    }),
-  });
-
-  const description = profile && pet
-    ? formatPetAge(pet.birthDate, locale)
-    : [species, born].filter(Boolean).join(' · ');
+  const age = formatPetAge(pet.birthDate, locale);
+  const birth = new Date(pet.birthDate);
 
   return (
-    <header className="record-cover">
+    <header className="record-cover pet-cover">
       <div className="book-cover">
         <Link className="record-back" to="/user-home">
           <ArrowLeftIcon /> {translate('yourPets')}
         </Link>
-        <h1 className="record-title">{title}</h1>
-        {pet && <>
-          <div className="book-pet">
-            <BookPortrait pet={pet} />
-            <div>
-              <p className="book-name">{profile ? species : pet.name}</p>
-              {description && <p>{description}</p>}
-            </div>
+        <h1 className="record-title">{pet.name}</h1>
+        <div className="book-pet">
+          <BookPortrait pet={pet} />
+          <div>
+            <p className="book-name">{translate(speciesLabel(pet))}{age && <span> · {age}</span>}</p>
+            {age && <p>{translate('petBorn', {
+              date: birth.toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }),
+            })}</p>}
           </div>
-          <PetBookNavigation petId={pet.id} compact />
-        </>}
+        </div>
+        <PetBookNavigation petId={pet.id} />
       </div>
     </header>
   );

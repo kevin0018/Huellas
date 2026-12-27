@@ -2,7 +2,6 @@
 @import "./Styles/tokens.css";
 @import "./shared/ui/Dialog.css";
 @import "./Styles/workspaces.css";
-@import "./Styles/care.css";
 @import "./Styles/records.css";
 @import "./Styles/publicPages.css";
 @import "tailwindcss";
