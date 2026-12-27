@@ -58,7 +58,22 @@ export class HealthShareService {
     const heading = identity ? `Resumen sanitario · ${escapeHtml(pet.name)}` : 'Resumen sanitario';
     return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
       <title>${heading}</title>
-      <style>body{font:16px system-ui;max-width:850px;margin:40px auto;padding:0 24px;color:#30222e;overflow-wrap:anywhere}header{border-bottom:3px solid #51344d}section{margin:28px 0}article{border-left:4px solid #baa9cb;padding:4px 16px;margin:16px 0}h1,h2{color:#51344d}.notice{background:#fff3cd;padding:16px;border-radius:8px}dl{display:grid;grid-template-columns:max-content 1fr;gap:8px 18px}dd{margin:0}</style></head>
+      <style>
+        body{max-width:45rem;margin:auto;padding:clamp(1rem,4vw,2.5rem);color:#203a30;background:#fffdf3;font:1rem/1.5 system-ui;overflow-wrap:anywhere}
+        h1,h2,h3,p,dl,dd{margin:0}
+        h1,h2{font-family:Georgia,serif;line-height:1.15;letter-spacing:-.02em}
+        h1{font-size:clamp(1.5rem,5vw,2.25rem);margin-bottom:.75rem}
+        h2{color:#24543f;margin-bottom:.75rem;font-size:1.375rem}
+        h3{font-size:1.075rem}
+        p+p,article p{margin-top:.25rem}
+        section,.notice{margin-top:1.75rem}
+        article+article{margin-top:1rem}
+        header p,article h3+p,.notice{font-size:.9rem;color:#41594b}
+        dt{font-weight:600}
+        dd+dt{margin-top:.5rem}
+        @media(min-width:28rem){dl{display:grid;grid-template-columns:max-content 1fr;gap:.5rem 1rem}dd+dt{margin:0}}
+        @media print{body{background:white;color:black;padding:0}article,dl{break-inside:avoid}h2,h3{break-after:avoid}}
+      </style></head>
       <body><header><h1>${heading}</h1><p>Generado el ${date(new Date())}.</p>
         ${vaccinations || events ? `<p>Periodo de vacunas y eventos: ${period || 'sin límite de fechas'} (UTC).</p>` : ''}</header>
       ${identity ? `<section><h2>Identidad</h2><dl><dt>Especie</dt><dd>${escapeHtml(pet.type)}</dd>
