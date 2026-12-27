@@ -66,8 +66,8 @@
 }
 .plan-date strong { font-size: 1.625rem; line-height: 1.1; color: var(--color-ink); }
 .plan-date svg { width: 2rem; height: 2rem; }
-.plan-status { color: var(--color-success); font-size: .84rem; font-weight: 700; }
-.plan-entry[data-status=MISSING] .plan-status { color: var(--color-error); }
+.plan-status { color: var(--color-success-text); font-size: .84rem; font-weight: 700; }
+.plan-entry[data-status=MISSING] .plan-status { color: var(--color-error-text); }
 .plan-entry[data-status=UPCOMING] .plan-status { color: var(--color-warning); }
 .plan-notes { white-space: pre-wrap; margin-top: .5rem; }
 .plan-entry .ui-button { grid-column: 2; justify-self: start; padding-inline: .875rem; font-size: .9rem; }

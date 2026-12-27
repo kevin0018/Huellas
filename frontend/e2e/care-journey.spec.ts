@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from './fixtures';
+import { contrastOnPrint } from './surfaces';
 
 async function expectNoTrailingScroll(page: Page, lastRegion: string) {
   await expect(page.getByRole('contentinfo')).toHaveCount(0);
@@ -16,6 +17,7 @@ for (const width of [375, 1440]) {
     const account = await accounts.create();
     const petName = 'MisoBigotesLargosDeLaCasaDelJardín';
     await page.setViewportSize({ width, height: 900 });
+    if (width === 375) await page.addInitScript(() => localStorage.setItem('theme', 'dark'));
     await page.goto('/login');
     await page.getByLabel('Correo Electrónico', { exact: true }).fill(account.email);
     await page.getByLabel('Contraseña', { exact: true }).fill(account.password);
@@ -70,7 +72,10 @@ for (const width of [375, 1440]) {
     const planLink = page.getByRole('link', { name: 'Prevención', exact: true });
     await planLink.click();
     await expect(page.getByRole('heading', { name: 'E2E annual checkup', exact: true })).toBeVisible();
-    await expect(page.getByText('Vencido', { exact: true })).toBeVisible();
+    const overdueLabel = page.getByText('Vencido', { exact: true });
+    await expect(overdueLabel).toBeVisible();
+    if (width === 375) await expect(page.locator('html')).toHaveClass(/dark/);
+    expect(await contrastOnPrint(overdueLabel)).toBeGreaterThanOrEqual(4.5);
     await expect(planLink).toBeFocused();
     await expectStableCover();
     await page.getByRole('button', { name: /Registrar realización/ }).click();
@@ -104,7 +109,9 @@ for (const width of [375, 1440]) {
 
     await page.getByRole('link', { name: 'Prevención', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'E2E annual checkup', exact: true })).toBeVisible();
-    await expect(page.locator('article').getByText('Al día', { exact: true })).toBeVisible();
+    const currentLabel = page.locator('article').getByText('Al día', { exact: true });
+    await expect(currentLabel).toBeVisible();
+    expect(await contrastOnPrint(currentLabel)).toBeGreaterThanOrEqual(4.5);
     const plan = await (await account.api.get(`pets/${id}/procedures`)).json();
     const rule = plan.find((item: { name: string }) => item.name === 'E2E annual checkup');
     expect(rule.status).toBe('DONE');

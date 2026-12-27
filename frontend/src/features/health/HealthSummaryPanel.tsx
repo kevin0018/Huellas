@@ -110,7 +110,7 @@ export function HealthSummaryPanel({ petId, filtered, onDateClick }: Props) {
         <p className="font-bold">{translate('activeLink')} #{link.id}</p>
         {link.url && <a className="ui-hover-accent mt-2 block break-all font-semibold text-[var(--color-accent)]" href={link.url} rel="noreferrer" target="_blank">{link.url}</a>}
         <p className="mt-2 text-xs text-[var(--color-muted)]">{translate('expires')}: {new Date(link.expiresAt).toLocaleString(locale)}</p>
-        <button className="mt-2 min-h-11 rounded-[var(--radius-control)] px-2 text-sm font-bold text-[var(--color-error)] hover:bg-[var(--color-error-soft)] active:bg-[var(--color-error-soft)]" disabled={busy} onClick={() => revoke(link.id)} type="button">{translate('revokeLink')}</button>
+        <button className="mt-2 min-h-11 rounded-[var(--radius-control)] px-2 text-sm font-bold text-[var(--color-error-text)] hover:bg-[var(--color-error-soft)] active:bg-[var(--color-error-soft)]" disabled={busy} onClick={() => revoke(link.id)} type="button">{translate('revokeLink')}</button>
       </div>)}
       <fieldset className="form-choice-set mt-5" disabled={busy}>
         <legend className="form-legend">{translate('healthSummarySections')}</legend>

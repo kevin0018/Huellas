@@ -123,7 +123,7 @@
 }
 .history-entry__action svg { flex: none; }
 .history-entry__action:focus-within { outline: 3px solid var(--color-focus); outline-offset: 2px; }
-.history-entry__remove { margin-inline-start: auto; color: var(--color-error); font-weight: 600; }
+.history-entry__remove { margin-inline-start: auto; color: var(--color-error-text); font-weight: 600; }
 @media (hover: hover) {
   .history-entry h4 button:hover { color: var(--color-accent); }
   .history-entry__action:hover { text-decoration: underline; }

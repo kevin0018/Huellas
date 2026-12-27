@@ -129,8 +129,8 @@
   font-weight: 600;
 }
 
-.account-error { color: var(--color-error); }
-.account-success { color: var(--color-success); }
+.account-error { color: var(--color-error-text); }
+.account-success { color: var(--color-success-text); }
 
 @media (min-width: 36rem) {
   .account-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
